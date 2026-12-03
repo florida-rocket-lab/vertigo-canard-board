@@ -1,20 +1,17 @@
 #ifndef LSM6DSOX_H
 #define LSM6DSOX_H
 
-#include <stdint.h>
 #include "stm32h7xx_hal.h"
 
 /* DEVICE MACROS */
 #define LSM6DSOX_DEVID         0x6Cu
-#define LSM6DSOX_DEVADDR       (0b01101011<<1)  /* I2C address if SA0 pin is high */
-#define LSM6DSOX_DEVADDR_ALT   (0b01101010<<1)  /* I2C address if SA0 pin is low */
 
 /* ENUMS AND STRUCT DEFINITIONS */
 typedef enum
 {
     LSM6DSOX_SUCCESS,
     LSM6DSOX_ERROR,
-    LSM6DSOX_I2C_FAIL,
+    LSM6DSOX_SPI_FAIL,
     LSM6DSOX_WRONG_DEVICE,
 } lsm6dsox_result_t;
 
@@ -34,26 +31,28 @@ typedef struct
 
 /**
  * @brief UNFINISHED
- * @param hi2c1 Pointer to a 'I2C_HandleTypeDef' used in I2C read/write operations.
+ * 
  * @retval 0 (LSM6DSOX_SUCCESS) - Successfully initialized.
- * @retval 2 (LSM6DSOX_I2C_FAIL) - Failed at one of the I2C read/write operations.
+ * @retval 2 (LSM6DSOX_SPI_FAIL) - Failed at one of the SPI read/write operations.
  * @retval 3 (LSM6DSOX_WRONG_DEVICE) - Failed to read or verify the DEVID matches the LSM6DSOX DEVID.
  */
-lsm6dsox_result_t lsm6dsox_init(I2C_HandleTypeDef *hi2c);
+lsm6dsox_result_t lsm6dsox_init(SPI_HandleTypeDef *hspi);
 
 /**
  * @brief UNFINISHED
- * @param hi2c1 Pointer to a 'I2C_HandleTypeDef' used in I2C read/write operations.
+ * 
+ * @param hspi Pointer to a 'SPI_HandleTypeDef' used in SPI read/write operations.
  * @param data Pointer to a `lsm6dsox_accel_data_s` for returning recieved data.
  */
-lsm6dsox_result_t lsm6dsox_get_accel_data(I2C_HandleTypeDef *hi2c, lsm6dsox_accel_data_s *data);
+lsm6dsox_result_t lsm6dsox_get_accel_data(SPI_HandleTypeDef *hspi, lsm6dsox_accel_data_s *data);
 
 /**
  * @brief UNFINISHED
- * @param hi2c1 Pointer to a 'I2C_HandleTypeDef' used in I2C read/write operations.
+ * 
+ * @param hspi Pointer to a 'SPI_HandleTypeDef' used in SPI read/write operations.
  * @param data Pointer to a `lsm6dsox_gyro_data_s` for returning recieved data.
  */
-lsm6dsox_result_t lsm6dsox_get_gyro_data(I2C_HandleTypeDef *hi2c, lsm6dsox_gyro_data_s *data);
+lsm6dsox_result_t lsm6dsox_get_gyro_data(SPI_HandleTypeDef *hspi, lsm6dsox_gyro_data_s *data);
 
 /* GENERAL REGISTERS */
 typedef enum
