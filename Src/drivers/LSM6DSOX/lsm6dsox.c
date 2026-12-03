@@ -8,44 +8,44 @@
 #define SPI_CHECK(CALL)                                         \
     do {                                                        \
         HAL_StatusTypeDef status = (CALL);                      \
-        if (status != HAL_OK) { return LSM6DSOX_SPI_FAIL; }     \
+        if (status != HAL_OK) { return LSM6_SPI_FAIL; }     \
     } while (0)
 
 #define LSM6_CHECK(CALL)                                        \
     do {                                                        \
-        lsm6dsox_result_t status = (CALL);                      \
-        if (status != LSM6DSOX_SUCCESS) { return status; }      \
+        lsm6_result_t status = (CALL);                      \
+        if (status != LSM6_SUCCESS) { return status; }      \
     } while (0)
 
-static lsm6dsox_result_t lsm6_read(SPI_HandleTypeDef *hspi, lsm6dsox_reg_t reg, uint8_t *rx_data);
-static lsm6dsox_result_t lsm6_write(SPI_HandleTypeDef *hspi, lsm6dsox_reg_t reg, const uint8_t *tx_data);
+static lsm6_result_t lsm6_read(SPI_HandleTypeDef *hspi, lsm6_reg_t reg, uint8_t *rx_data);
+static lsm6_result_t lsm6_write(SPI_HandleTypeDef *hspi, lsm6_reg_t reg, const uint8_t *tx_data);
 
-lsm6dsox_result_t lsm6dsox_init(SPI_HandleTypeDef *hspi)
+lsm6_result_t lsm6_init(SPI_HandleTypeDef *hspi)
 {
     uint8_t result;
-    LSM6_CHECK(lsm6_read(hspi, LSM6DSOX_REG_WHO_AM_I, &result));
+    LSM6_CHECK(lsm6_read(hspi, LSM6_REG_WHO_AM_I, &result));
+
+    if (result != LSM6_DEVID) 
+    {
+        return LSM6_WRONG_DEVICE;
+    }
 
     // TODO : Add configuration for the IMU
 
-    if (result != LSM6DSOX_DEVID) 
-    {
-        return LSM6DSOX_WRONG_DEVICE;
-    }
-
-    return LSM6DSOX_SUCCESS;
+    return LSM6_SUCCESS;
 }
 
-lsm6dsox_result_t lsm6dsox_get_accel_data(SPI_HandleTypeDef *hspi, lsm6dsox_accel_data_s *data) 
+lsm6_result_t lsm6_get_accel_data(SPI_HandleTypeDef *hspi, lsm6_accel_data_s *data) 
 {
-    return LSM6DSOX_SUCCESS;
+    return LSM6_SUCCESS;
 }
 
-lsm6dsox_result_t lsm6dsox_get_gyro_data(SPI_HandleTypeDef *hspi, lsm6dsox_gyro_data_s *data) 
+lsm6_result_t lsm6_get_gyro_data(SPI_HandleTypeDef *hspi, lsm6_gyro_data_s *data) 
 {
-    return LSM6DSOX_SUCCESS;
+    return LSM6_SUCCESS;
 }
 
-static lsm6dsox_result_t lsm6_read(SPI_HandleTypeDef *hspi, lsm6dsox_reg_t reg, uint8_t *rx_data) 
+static lsm6_result_t lsm6_read(SPI_HandleTypeDef *hspi, lsm6_reg_t reg, uint8_t *rx_data) 
 {
     uint8_t rx_buf[2];
     uint8_t tx_buf[2];
@@ -56,10 +56,10 @@ static lsm6dsox_result_t lsm6_read(SPI_HandleTypeDef *hspi, lsm6dsox_reg_t reg, 
 
     *rx_data = rx_buf[1];
 
-    return LSM6DSOX_SUCCESS;
+    return LSM6_SUCCESS;
 }
 
-static lsm6dsox_result_t lsm6_write(SPI_HandleTypeDef *hspi, lsm6dsox_reg_t reg, const uint8_t *tx_data) 
+static lsm6_result_t lsm6_write(SPI_HandleTypeDef *hspi, lsm6_reg_t reg, const uint8_t *tx_data) 
 {
     uint8_t tx_buf[2];
 
@@ -68,5 +68,5 @@ static lsm6dsox_result_t lsm6_write(SPI_HandleTypeDef *hspi, lsm6dsox_reg_t reg,
 
     SPI_CHECK(HAL_SPI_Transmit(hspi, &tx_buf[0], 2, SPI_TIMEOUT));
 
-    return LSM6DSOX_SUCCESS;
+    return LSM6_SUCCESS;
 }
