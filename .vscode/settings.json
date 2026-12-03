@@ -1,5 +1,6 @@
 {
-    "files.associations": {
-        "main.h": "c"
+    "editor.formatOnSave": true,
+    "[cpp]": {
+        "editor.defaultFormatter": "ms-vscode.cpptools"
     }
 }
