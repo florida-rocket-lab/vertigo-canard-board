@@ -39,7 +39,14 @@ lsm6_result_t lsm6_init(SPI_HandleTypeDef *hspi)
         return LSM6_WRONG_DEVICE;
     }
 
-    // TODO : Add configuration for the IMU
+    result = 0b00000001;
+    LSM6_CHECK(lsm6_write(hspi, LSM6_REG_CTRL3_C, &result));
+
+    result = 0b01010000;
+    LSM6_CHECK(lsm6_write(hspi, LSM6_REG_CTRL1_XL, &result));
+
+    result = 0b01010000;
+    LSM6_CHECK(lsm6_write(hspi, LSM6_REG_CTRL2_G, &result));
 
     return LSM6_SUCCESS;
 }
