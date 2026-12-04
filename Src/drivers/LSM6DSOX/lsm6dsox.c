@@ -1,19 +1,9 @@
 #include "stm32h7xx_hal.h"
 #include "lsm6dsox.h"
+#include "lsm6dsox_data.h"
 
 #define SPI_READ_BIT (1<<7)
 #define SPI_TIMEOUT_MS 100u
-
-#define LSM6_ACCEL_SENSITIVITY_2G   0.061f
-#define LSM6_ACCEL_SENSITIVITY_4G   0.122f
-#define LSM6_ACCEL_SENSITIVITY_8G   0.244f
-#define LSM6_ACCEL_SENSITIVITY_16G  0.488f
-
-#define LSM6_GYRO_SENSITIVITY_125DPS    4.375f
-#define LSM6_GYRO_SENSITIVITY_250DPS    8.75f
-#define LSM6_GYRO_SENSITIVITY_500DPS    17.5f
-#define LSM6_GYRO_SENSITIVITY_1000DPS   35.f
-#define LSM6_GYRO_SENSITIVITY_2000DPS   70.f
 
 /* Helpful macro for checking whether the SPI read/write failed or not */
 #define SPI_CHECK(CALL)                                         \
