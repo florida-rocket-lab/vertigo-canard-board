@@ -25,7 +25,14 @@ typedef enum
 bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi);
 
 /**
- * @brief UNFINISHED
+ * @brief Returns the raw data from the BMP390 pressure sensor as a `uint32_t`.
+ * 
+ * @param hspi Pointer to a `SPI_HandleTypeDef` used in SPI read/write operations.
+ * @param data Pointer to a `uint32_t` for returning received data.
+ * 
+ * @retval 0 (BMP390_SUCCESS) - Successfully initialized.
+ * @retval 1 (BMP390_ERROR) - `NULL` value on one or more parameters.
+ * @retval 2 (BMP390_SPI_FAIL) - Failed at one of the SPI read/write operations.
  */
 bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, uint32_t *data);
 

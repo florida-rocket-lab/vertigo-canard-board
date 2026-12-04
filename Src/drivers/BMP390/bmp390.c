@@ -53,6 +53,16 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
 
 bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, uint32_t *data)
 {
+    if (hspi == NULL || data == NULL) 
+    {
+        return BMP390_ERROR;
+    }
+
+    uint8_t rx_data[3];
+    BMP390_CHECK(bmp390_read(hspi, BMP390_REG_DATA_0, &rx_data[0], 3));
+
+    *data = ((uint32_t)rx_data[2] << 16) | ((uint32_t)rx_data[1] << 8) | (uint32_t)rx_data[0];
+
     return BMP390_SUCCESS;
 }
 
