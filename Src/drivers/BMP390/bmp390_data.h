@@ -1,0 +1,88 @@
+#ifndef BMP390_DATA_H
+#define BMP390_DATA_H
+
+/* DEVICE MACROS */
+#define BMP390_DEVID 0x60
+
+/* GENERAL REGISTERS */
+typedef enum
+{
+    /* Device identification and status registers */
+    BMP390_REG_CHIP_ID          = 0x00,
+    BMP390_REG_REV_ID           = 0x01,
+    BMP390_REG_ERR              = 0x02,
+    BMP390_REG_STATUS           = 0x03,
+
+    /* Pressure data registers */
+    BMP390_REG_DATA_0           = 0x04,
+    BMP390_REG_DATA_1           = 0x05,
+    BMP390_REG_DATA_2           = 0x06,
+
+    /* Temperature data registers */
+    BMP390_REG_DATA_3           = 0x07,
+    BMP390_REG_DATA_4           = 0x08,
+    BMP390_REG_DATA_5           = 0x09,
+
+    /* Sensor time registers */
+    BMP390_REG_SENSORTIME_0     = 0x0C,
+    BMP390_REG_SENSORTIME_1     = 0x0D,
+    BMP390_REG_SENSORTIME_2     = 0x0E,
+
+    /* Event and interrupt status registers */
+    BMP390_REG_EVENT            = 0x10,
+    BMP390_REG_INT_STATUS       = 0x11,
+
+    /* FIFO registers */
+    BMP390_REG_FIFO_LENGTH_0    = 0x12,
+    BMP390_REG_FIFO_LENGTH_1    = 0x13,
+    BMP390_REG_FIFO_DATA        = 0x14,
+    BMP390_REG_FIFO_WTM_0       = 0x15,
+    BMP390_REG_FIFO_WTM_1       = 0x16,
+    BMP390_REG_FIFO_CONFIG_1    = 0x17,
+    BMP390_REG_FIFO_CONFIG_2    = 0x18,
+
+    /* Interrupt configuration register */
+    BMP390_REG_INT_CTRL         = 0x19,
+
+    /* Communication interface configuration register */
+    BMP390_REG_IF_CONF          = 0x1A,
+
+    /* Power control register */
+    BMP390_REG_PWR_CTRL         = 0x1B,
+
+    /* Measurement configuration registers */
+    BMP390_REG_OSR              = 0x1C,
+    BMP390_REG_ODR              = 0x1D,
+    BMP390_REG_CONFIG           = 0x1F,
+
+    /* Temperature calibration registers */
+    BMP390_REG_NVM_PAR_T1_L     = 0x31,
+    BMP390_REG_NVM_PAR_T1_H     = 0x32,
+    BMP390_REG_NVM_PAR_T2_L     = 0x33,
+    BMP390_REG_NVM_PAR_T2_H     = 0x34,
+    BMP390_REG_NVM_PAR_T3       = 0x35,
+
+    /* Pressure calibration registers */
+    BMP390_REG_NVM_PAR_P1_L     = 0x36,
+    BMP390_REG_NVM_PAR_P1_H     = 0x37,
+    BMP390_REG_NVM_PAR_P2_L     = 0x38,
+    BMP390_REG_NVM_PAR_P2_H     = 0x39,
+    BMP390_REG_NVM_PAR_P3       = 0x3A,
+    BMP390_REG_NVM_PAR_P4       = 0x3B,
+    BMP390_REG_NVM_PAR_P5_L     = 0x3C,
+    BMP390_REG_NVM_PAR_P5_H     = 0x3D,
+    BMP390_REG_NVM_PAR_P6_L     = 0x3E,
+    BMP390_REG_NVM_PAR_P6_H     = 0x3F,
+    BMP390_REG_NVM_PAR_P7       = 0x40,
+    BMP390_REG_NVM_PAR_P8       = 0x41,
+    BMP390_REG_NVM_PAR_P9_L     = 0x42,
+    BMP390_REG_NVM_PAR_P9_H     = 0x43,
+    BMP390_REG_NVM_PAR_P10      = 0x44,
+    BMP390_REG_NVM_PAR_P11      = 0x45,
+
+    /* Command register */
+    BMP390_REG_CMD              = 0x7E
+
+} bmp390_reg_t;
+
+#endif /* BMP390_DATA_H */
