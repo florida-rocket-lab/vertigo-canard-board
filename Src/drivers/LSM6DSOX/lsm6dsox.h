@@ -3,6 +3,10 @@
 
 #include "stm32h7xx_hal.h"
 
+/* GPIO MACROS */
+#define IMU1_CS_Pin GPIO_PIN_7
+#define IMU1_CS_GPIO_Port GPIOD
+
 /* ENUMS AND STRUCT DEFINITIONS */
 typedef enum
 {
