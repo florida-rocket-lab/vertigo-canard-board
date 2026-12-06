@@ -3,6 +3,10 @@
 
 #include "stm32h7xx_hal.h"
 
+/* GPIO MACROS */
+#define IMU1_CS_Pin GPIO_PIN_7
+#define IMU1_CS_GPIO_Port GPIOD
+
 /* ENUMS AND STRUCT DEFINITIONS */
 typedef enum
 {
@@ -27,7 +31,7 @@ typedef struct
 } lsm6_gyro_data_s;
 
 /**
- * @brief UNFINISHED
+ * @brief Initialize LSM6DSOX to start outputing gyroscope and accelerometer data.
  * 
  * @param hspi Pointer to a 'SPI_HandleTypeDef' used in SPI read/write operations.
  * 
@@ -41,7 +45,7 @@ lsm6_result_t lsm6_init(SPI_HandleTypeDef *hspi);
  * @brief Returns the xyz data from the LSM6DSOX accelerometer in a `lsm6_accel_data_s` struct.
  * 
  * @param hspi Pointer to a 'SPI_HandleTypeDef' used in SPI read/write operations.
- * @param data Pointer to a `lsm6_accel_data_s` for returning recieved data.
+ * @param data Pointer to a `lsm6_accel_data_s` for returning received data.
  * 
  * @retval 0 (LSM6_SUCCESS) - Successfully returned data.
  * @retval 1 (LSM6_ERROR) - `NULL` value on one or more parameters.
@@ -53,7 +57,7 @@ lsm6_result_t lsm6_get_accel_data(SPI_HandleTypeDef *hspi, lsm6_accel_data_s *da
  * @brief Returns the xyz data from the LSM6DSOX gyroscope in a `lsm6_gyro_data_s` struct.
  * 
  * @param hspi Pointer to a 'SPI_HandleTypeDef' used in SPI read/write operations.
- * @param data Pointer to a `lsm6_gyro_data_s` for returning recieved data.
+ * @param data Pointer to a `lsm6_gyro_data_s` for returning received data.
  * 
  * @retval 0 (LSM6_SUCCESS) - Successfully returned data.
  * @retval 1 (LSM6_ERROR) - `NULL` value on one or more parameters.
