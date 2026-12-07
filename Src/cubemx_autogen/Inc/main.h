@@ -57,6 +57,8 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define BARO1_CS_Pin GPIO_PIN_4
+#define BARO1_CS_GPIO_Port GPIOC
 
 /* USER CODE BEGIN Private defines */
 

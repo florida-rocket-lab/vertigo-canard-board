@@ -2,15 +2,13 @@
 #include "bmp390_data.h"
 #include "bmp390.h"
 
-/* DEFINED MACROS */
+/* SPI MACROS */
 #define SPI_READ_BIT (1<<7)
 #define SPI_TIMEOUT_MS 10u
 
-#define SPI_CHECK(CALL)                                         \
-    do {                                                        \
-        HAL_StatusTypeDef status = (CALL);                      \
-        if (status != HAL_OK) { return BMP390_SPI_FAIL; }       \
-    } while (0)
+/* GPIO MACROS */
+#define BARO1_CS_Pin GPIO_PIN_4
+#define BARO1_CS_GPIO_Port GPIOC
 
 #define BMP390_CHECK(CALL)                                      \
     do {                                                        \
@@ -79,7 +77,14 @@ static bmp390_result_t bmp390_read(SPI_HandleTypeDef *hspi, bmp390_reg_t reg, ui
         tx_buf[1 + i] = 0;
     }
 
-    SPI_CHECK(HAL_SPI_TransmitReceive(hspi, &tx_buf[0], &rx_buf[0], size + 2, SPI_TIMEOUT_MS));
+    HAL_GPIO_WritePin(BARO1_CS_GPIO_Port, BARO1_CS_Pin, GPIO_PIN_RESET);
+    HAL_StatusTypeDef spi_status = HAL_SPI_TransmitReceive(hspi, &tx_buf[0], &rx_buf[0], size + 2, SPI_TIMEOUT_MS);
+    HAL_GPIO_WritePin(BARO1_CS_GPIO_Port, BARO1_CS_Pin, GPIO_PIN_SET);
+
+    if (spi_status != HAL_OK) 
+    {
+        return BMP390_SPI_FAIL;
+    }
 
     for (uint8_t i = 0; i < size; ++i) 
     {
@@ -96,7 +101,14 @@ static bmp390_result_t bmp390_write(SPI_HandleTypeDef *hspi, bmp390_reg_t reg, c
     tx_buf[0] = reg;
     tx_buf[1] = *tx_data;
 
-    SPI_CHECK(HAL_SPI_Transmit(hspi, &tx_buf[0], 2, SPI_TIMEOUT_MS));
+    HAL_GPIO_WritePin(BARO1_CS_GPIO_Port, BARO1_CS_Pin, GPIO_PIN_RESET);
+    HAL_StatusTypeDef spi_status = HAL_SPI_Transmit(hspi, &tx_buf[0], 2, SPI_TIMEOUT_MS);
+    HAL_GPIO_WritePin(BARO1_CS_GPIO_Port, BARO1_CS_Pin, GPIO_PIN_SET);
+
+    if (spi_status != HAL_OK) 
+    {
+        return BMP390_SPI_FAIL;
+    }
 
     return BMP390_SUCCESS;
 }
