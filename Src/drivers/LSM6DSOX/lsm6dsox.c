@@ -2,6 +2,10 @@
 #include "lsm6dsox.h"
 #include "lsm6dsox_data.h"
 
+#ifdef LSM6_DEBUG
+#include <stdio.h>
+#endif
+
 #define SPI_READ_BIT (1<<7)
 #define SPI_TIMEOUT_MS 10u
 
@@ -19,6 +23,9 @@ lsm6_result_t lsm6_init(SPI_HandleTypeDef *hspi)
 {
     if (hspi == NULL) 
     {
+        #ifdef LSM6_DEBUG
+        printf("[ERROR] [LSM6] [INTI] SPI handle is null.\n");
+        #endif
         return LSM6_ERROR;
     }
 
@@ -27,6 +34,9 @@ lsm6_result_t lsm6_init(SPI_HandleTypeDef *hspi)
 
     if (result != LSM6_DEVID) 
     {
+        #ifdef LSM6_DEBUG
+        printf("[ERROR] [LSM6] [INTI] DEVID mismatch: %X != %X.\n", LSM6_DEVID, result);
+        #endif
         return LSM6_WRONG_DEVICE;
     }
 
@@ -42,6 +52,10 @@ lsm6_result_t lsm6_init(SPI_HandleTypeDef *hspi)
     result = 0b01010000;
     LSM6_CHECK(lsm6_write(hspi, LSM6_REG_CTRL2_G, &result));
 
+    #ifdef LSM6_DEBUG
+    printf("[DEBUG] [LSM6] [INTI] Function completed successfully.\n");
+    #endif
+
     return LSM6_SUCCESS;
 }
 
@@ -49,6 +63,9 @@ lsm6_result_t lsm6_get_accel_data(SPI_HandleTypeDef *hspi, lsm6_accel_data_s *da
 {
     if (hspi == NULL || data == NULL) 
     {
+        #ifdef LSM6_DEBUG
+        printf("[ERROR] [LSM6] [ACCELEROMETER DATA] Data struct or SPI handle pointers are NULL.\n");
+        #endif
         return LSM6_ERROR;
     }
 
@@ -60,6 +77,10 @@ lsm6_result_t lsm6_get_accel_data(SPI_HandleTypeDef *hspi, lsm6_accel_data_s *da
     data->accel_y = (int16_t)((uint16_t)(rx_buf[3]<<8) | rx_buf[2]) * LSM6_ACCEL_SENSITIVITY_2G / 1000.f;
     data->accel_z = (int16_t)((uint16_t)(rx_buf[5]<<8) | rx_buf[4]) * LSM6_ACCEL_SENSITIVITY_2G / 1000.f;
 
+    #ifdef LSM6_DEBUG
+    printf("[DEBUG] [LSM6] [ACCELEROMETER DATA] Function completed successfully.\n");
+    #endif
+
     return LSM6_SUCCESS;
 }
 
@@ -67,6 +88,9 @@ lsm6_result_t lsm6_get_gyro_data(SPI_HandleTypeDef *hspi, lsm6_gyro_data_s *data
 {
     if (hspi == NULL || data == NULL) 
     {
+        #ifdef LSM6_DEBUG
+        printf("[ERROR] [LSM6] [GYRO DATA] Data struct or SPI handle pointers are NULL.\n");
+        #endif
         return LSM6_ERROR;
     }
 
@@ -77,6 +101,10 @@ lsm6_result_t lsm6_get_gyro_data(SPI_HandleTypeDef *hspi, lsm6_gyro_data_s *data
     data->gyro_x = (int16_t)((uint16_t)(rx_buf[1]<<8) | rx_buf[0]) * LSM6_GYRO_SENSITIVITY_125DPS / 1000.f;
     data->gyro_y = (int16_t)((uint16_t)(rx_buf[3]<<8) | rx_buf[2]) * LSM6_GYRO_SENSITIVITY_125DPS / 1000.f;
     data->gyro_z = (int16_t)((uint16_t)(rx_buf[5]<<8) | rx_buf[4]) * LSM6_GYRO_SENSITIVITY_125DPS / 1000.f;
+
+    #ifdef LSM6_DEBUG
+    printf("[DEBUG] [LSM6] [GYRO DATA] Function completed successfully.\n");
+    #endif
 
     return LSM6_SUCCESS;
 }
@@ -99,6 +127,9 @@ static lsm6_result_t lsm6_read(SPI_HandleTypeDef *hspi, lsm6_reg_t reg, uint8_t 
 
     if (tx_status != HAL_OK || rx_status != HAL_OK) 
     {
+        #ifdef LSM6_DEBUG
+        printf("[ERROR] [LSM6] [READ] SPI read or write failed.\n");
+        #endif
         return LSM6_SPI_FAIL;
     }
 
@@ -106,6 +137,10 @@ static lsm6_result_t lsm6_read(SPI_HandleTypeDef *hspi, lsm6_reg_t reg, uint8_t 
     {
         rx_data[i] = rx_buf[i];
     }
+
+    #ifdef LSM6_DEBUG
+    printf("[DEBUG] [LSM6] [READ] Function completed successfully.\n");
+    #endif
 
     return LSM6_SUCCESS;
 }
@@ -123,8 +158,15 @@ static lsm6_result_t lsm6_write(SPI_HandleTypeDef *hspi, lsm6_reg_t reg, const u
 
     if (tx_status != HAL_OK) 
     {
+        #ifdef LSM6_DEBUG
+        printf("[ERROR] [LSM6] [WRITE] SPI read or write failed.\n");
+        #endif
         return LSM6_SPI_FAIL;
     }
+
+    #ifdef LSM6_DEBUG
+    printf("[DEBUG] [LSM6] [WRITE] Function completed successfully.\n");
+    #endif
 
     return LSM6_SUCCESS;
 }

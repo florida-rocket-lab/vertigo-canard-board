@@ -3,6 +3,9 @@
 
 #include "stm32h7xx_hal.h"
 
+/* DEBUG MACRO */
+// #define LSM6_DEBUG /* Uncomment to enable debug print statements */
+
 /* GPIO MACROS */
 #define IMU1_CS_Pin GPIO_PIN_7
 #define IMU1_CS_GPIO_Port GPIOD
