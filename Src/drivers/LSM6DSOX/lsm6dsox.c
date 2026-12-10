@@ -122,7 +122,7 @@ static lsm6_result_t lsm6_read(SPI_HandleTypeDef *hspi, lsm6_reg_t reg, uint8_t 
 
     HAL_GPIO_WritePin(IMU1_CS_GPIO_Port, IMU1_CS_Pin, GPIO_PIN_RESET);
     HAL_StatusTypeDef tx_status = HAL_SPI_Transmit(hspi, &tx_buf, 1, SPI_TIMEOUT_MS);
-    HAL_StatusTypeDef rx_status = HAL_SPI_Receive(hspi, &rx_buf[0], size, SPI_TIMEOUT_MS);
+    HAL_StatusTypeDef rx_status = HAL_SPI_Receive(hspi, rx_buf, size, SPI_TIMEOUT_MS);
     HAL_GPIO_WritePin(IMU1_CS_GPIO_Port, IMU1_CS_Pin, GPIO_PIN_SET);
 
     if (tx_status != HAL_OK || rx_status != HAL_OK) 
