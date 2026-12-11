@@ -24,8 +24,9 @@ lsm6_result_t lsm6_init(SPI_HandleTypeDef *hspi)
     if (hspi == NULL) 
     {
         #ifdef LSM6_DEBUG
-        printf("[ERROR] [LSM6] [INTI] SPI handle is null.\n");
+        printf("[ERROR] [LSM6] [INIT] SPI handle is null.\n");
         #endif
+
         return LSM6_ERROR;
     }
 
@@ -35,8 +36,9 @@ lsm6_result_t lsm6_init(SPI_HandleTypeDef *hspi)
     if (result != LSM6_DEVID) 
     {
         #ifdef LSM6_DEBUG
-        printf("[ERROR] [LSM6] [INTI] DEVID mismatch: %X != %X.\n", LSM6_DEVID, result);
+        printf("[ERROR] [LSM6] [INIT] DEVID mismatch: %X != %X.\n", LSM6_DEVID, result);
         #endif
+
         return LSM6_WRONG_DEVICE;
     }
 
@@ -53,7 +55,7 @@ lsm6_result_t lsm6_init(SPI_HandleTypeDef *hspi)
     LSM6_CHECK(lsm6_write(hspi, LSM6_REG_CTRL2_G, &result));
 
     #ifdef LSM6_DEBUG
-    printf("[DEBUG] [LSM6] [INTI] Function completed successfully.\n");
+    printf("[DEBUG] [LSM6] [INIT] Function completed successfully.\n");
     #endif
 
     return LSM6_SUCCESS;
@@ -66,6 +68,7 @@ lsm6_result_t lsm6_get_accel_data(SPI_HandleTypeDef *hspi, lsm6_accel_data_s *da
         #ifdef LSM6_DEBUG
         printf("[ERROR] [LSM6] [ACCELEROMETER DATA] Data struct or SPI handle pointers are NULL.\n");
         #endif
+
         return LSM6_ERROR;
     }
 
@@ -91,6 +94,7 @@ lsm6_result_t lsm6_get_gyro_data(SPI_HandleTypeDef *hspi, lsm6_gyro_data_s *data
         #ifdef LSM6_DEBUG
         printf("[ERROR] [LSM6] [GYRO DATA] Data struct or SPI handle pointers are NULL.\n");
         #endif
+
         return LSM6_ERROR;
     }
 
@@ -111,31 +115,33 @@ lsm6_result_t lsm6_get_gyro_data(SPI_HandleTypeDef *hspi, lsm6_gyro_data_s *data
 
 static lsm6_result_t lsm6_read(SPI_HandleTypeDef *hspi, lsm6_reg_t reg, uint8_t *rx_data, uint8_t size) 
 {
-    uint8_t rx_buf[size]; /* Holds data from LSM6 regs */
-    uint8_t tx_buf; /* Holds register + read bit */
+    uint8_t rx_buf[1 + size]; /* Holds data from LSM6 regs */
+    uint8_t tx_buf[1 + size]; /* Holds register + read bit */
 
-    tx_buf = SPI_READ_BIT | reg;
+    tx_buf[0] = SPI_READ_BIT | reg; /* Having the read bit tells the IMU that we want to only read */
 
-    // HAL_GPIO_WritePin(IMU1_CS_GPIO_Port, IMU1_CS_Pin, GPIO_PIN_RESET);
-    // SPI_CHECK(HAL_SPI_TransmitReceive(hspi, &tx_buf[0], &rx_buf[0], size + 1, SPI_TIMEOUT_MS));
-    // HAL_GPIO_WritePin(IMU1_CS_GPIO_Port, IMU1_CS_Pin, GPIO_PIN_SET);
+    /* Ensure remaining tx_buf values don't cause unintended writes */
+    for (uint8_t i = 0; i < size; ++i) 
+    {
+        tx_buf[1 + i] = 0;
+    }
 
     HAL_GPIO_WritePin(IMU1_CS_GPIO_Port, IMU1_CS_Pin, GPIO_PIN_RESET);
-    HAL_StatusTypeDef tx_status = HAL_SPI_Transmit(hspi, &tx_buf, 1, SPI_TIMEOUT_MS);
-    HAL_StatusTypeDef rx_status = HAL_SPI_Receive(hspi, rx_buf, size, SPI_TIMEOUT_MS);
+    HAL_StatusTypeDef spi_status = HAL_SPI_TransmitReceive(hspi, &tx_buf[0], &rx_buf[0], 1 + size, SPI_TIMEOUT_MS);
     HAL_GPIO_WritePin(IMU1_CS_GPIO_Port, IMU1_CS_Pin, GPIO_PIN_SET);
 
-    if (tx_status != HAL_OK || rx_status != HAL_OK) 
+    if (spi_status != HAL_OK) 
     {
         #ifdef LSM6_DEBUG
-        printf("[ERROR] [LSM6] [READ] SPI read or write failed.\n");
+        printf("[ERROR] [LSM6] [READ] SPI transmit receive failed.\n");
         #endif
+
         return LSM6_SPI_FAIL;
     }
 
     for (uint8_t i = 0; i < size; ++i) 
     {
-        rx_data[i] = rx_buf[i];
+        rx_data[i] = rx_buf[1 + i];
     }
 
     #ifdef LSM6_DEBUG
@@ -153,14 +159,15 @@ static lsm6_result_t lsm6_write(SPI_HandleTypeDef *hspi, lsm6_reg_t reg, const u
     tx_buf[1] = *tx_data;
 
     HAL_GPIO_WritePin(IMU1_CS_GPIO_Port, IMU1_CS_Pin, GPIO_PIN_RESET);
-    HAL_StatusTypeDef tx_status = HAL_SPI_Transmit(hspi, &tx_buf[0], 2, SPI_TIMEOUT_MS);
+    HAL_StatusTypeDef spi_status = HAL_SPI_Transmit(hspi, &tx_buf[0], 2, SPI_TIMEOUT_MS);
     HAL_GPIO_WritePin(IMU1_CS_GPIO_Port, IMU1_CS_Pin, GPIO_PIN_SET);
 
-    if (tx_status != HAL_OK) 
+    if (spi_status != HAL_OK) 
     {
         #ifdef LSM6_DEBUG
         printf("[ERROR] [LSM6] [WRITE] SPI read or write failed.\n");
         #endif
+
         return LSM6_SPI_FAIL;
     }
 

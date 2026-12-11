@@ -39,6 +39,7 @@ typedef struct
  * @param hspi Pointer to a 'SPI_HandleTypeDef' used in SPI read/write operations.
  * 
  * @retval 0 (LSM6_SUCCESS) - Successfully initialized.
+ * @retval 1 (LSM6_ERROR) - `NULL` value on one or more parameters.
  * @retval 2 (LSM6_SPI_FAIL) - Failed at one of the SPI read/write operations.
  * @retval 3 (LSM6_WRONG_DEVICE) - Failed to read or verify the DEVID matches the LSM6DSOX DEVID.
  */
