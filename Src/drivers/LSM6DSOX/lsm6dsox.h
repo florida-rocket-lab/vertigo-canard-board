@@ -49,7 +49,7 @@ typedef struct
 lsm6_result_t lsm6_init(lsm6_device_t *device);
 
 /**
- * @brief Returns the xyz data from the LSM6DSOX accelerometer in a `lsm6_accel_data_s` struct.
+ * @brief Returns the xyz data in g's from the LSM6DSOX accelerometer in a `lsm6_accel_data_s` struct.
  * 
  * @param device Pointer to a 'lsm6_device_t' used in SPI read/write operations.
  * @param data Pointer to a `lsm6_accel_data_s` for returning received data.
@@ -61,7 +61,7 @@ lsm6_result_t lsm6_init(lsm6_device_t *device);
 lsm6_result_t lsm6_get_accel_data(lsm6_device_t *device, lsm6_accel_data_s *data);
 
 /**
- * @brief Returns the xyz data from the LSM6DSOX gyroscope in a `lsm6_gyro_data_s` struct.
+ * @brief Returns the xyz data in dps from the LSM6DSOX gyroscope in a `lsm6_gyro_data_s` struct.
  * 
  * @param device Pointer to a 'lsm6_device_t' used in SPI read/write operations.
  * @param data Pointer to a `lsm6_gyro_data_s` for returning received data.
@@ -71,5 +71,17 @@ lsm6_result_t lsm6_get_accel_data(lsm6_device_t *device, lsm6_accel_data_s *data
  * @retval 2 (LSM6_SPI_FAIL) - Failed at one of the SPI read/write operations.
  */
 lsm6_result_t lsm6_get_gyro_data(lsm6_device_t *device, lsm6_gyro_data_s *data);
+
+/**
+ * @brief Returns the temperature data in celsius from the LSM6DSOX temperature sensor.
+ * 
+ * @param device Pointer to a 'lsm6_device_t' used in SPI read/write operations.
+ * @param data Pointer to a `float` for returning received data.
+ * 
+ * @retval 0 (LSM6_SUCCESS) - Successfully returned data.
+ * @retval 1 (LSM6_ERROR) - `NULL` value on one or more parameters.
+ * @retval 2 (LSM6_SPI_FAIL) - Failed at one of the SPI read/write operations.
+ */
+lsm6_result_t lsm6_get_temp_data(lsm6_device_t *device, float *data);
 
 #endif /* LSM6DSOX_H */

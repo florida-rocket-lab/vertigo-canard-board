@@ -84,9 +84,9 @@ lsm6_result_t lsm6_get_accel_data(lsm6_device_t *device, lsm6_accel_data_s *data
     LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_A, &rx_buf[0], sizeof(rx_buf)));
 
     /* Multiply raw data with sensitivity and divide by 1000 to get result in g */
-    data->accel_x = (int16_t)((uint16_t)(rx_buf[1]<<8) | rx_buf[0]) * LSM6_ACCEL_CURRENT_SENSITIVITY / 1000.f;
-    data->accel_y = (int16_t)((uint16_t)(rx_buf[3]<<8) | rx_buf[2]) * LSM6_ACCEL_CURRENT_SENSITIVITY / 1000.f;
-    data->accel_z = (int16_t)((uint16_t)(rx_buf[5]<<8) | rx_buf[4]) * LSM6_ACCEL_CURRENT_SENSITIVITY / 1000.f;
+    data->accel_x = (int16_t)(((uint16_t)rx_buf[1]<<8) | rx_buf[0]) * LSM6_ACCEL_CURRENT_SENSITIVITY / 1000.f;
+    data->accel_y = (int16_t)(((uint16_t)rx_buf[3]<<8) | rx_buf[2]) * LSM6_ACCEL_CURRENT_SENSITIVITY / 1000.f;
+    data->accel_z = (int16_t)(((uint16_t)rx_buf[5]<<8) | rx_buf[4]) * LSM6_ACCEL_CURRENT_SENSITIVITY / 1000.f;
 
     #ifdef LSM6_DEBUG
     printf("[DEBUG] [LSM6] [ACCELEROMETER DATA] Function completed successfully.\n");
@@ -111,12 +111,36 @@ lsm6_result_t lsm6_get_gyro_data(lsm6_device_t *device, lsm6_gyro_data_s *data)
     LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_G, &rx_buf[0], sizeof(rx_buf)));
 
     /* Multiply raw data with sensitivity and divide by 1000 to get result in dps */
-    data->gyro_x = (int16_t)((uint16_t)(rx_buf[1]<<8) | rx_buf[0]) * LSM6_GYRO_CURRENT_SENSITIVITY / 1000.f;
-    data->gyro_y = (int16_t)((uint16_t)(rx_buf[3]<<8) | rx_buf[2]) * LSM6_GYRO_CURRENT_SENSITIVITY / 1000.f;
-    data->gyro_z = (int16_t)((uint16_t)(rx_buf[5]<<8) | rx_buf[4]) * LSM6_GYRO_CURRENT_SENSITIVITY / 1000.f;
+    data->gyro_x = (int16_t)(((uint16_t)rx_buf[1]<<8) | rx_buf[0]) * LSM6_GYRO_CURRENT_SENSITIVITY / 1000.f;
+    data->gyro_y = (int16_t)(((uint16_t)rx_buf[3]<<8) | rx_buf[2]) * LSM6_GYRO_CURRENT_SENSITIVITY / 1000.f;
+    data->gyro_z = (int16_t)(((uint16_t)rx_buf[5]<<8) | rx_buf[4]) * LSM6_GYRO_CURRENT_SENSITIVITY / 1000.f;
 
     #ifdef LSM6_DEBUG
     printf("[DEBUG] [LSM6] [GYRO DATA] Function completed successfully.\n");
+    #endif
+
+    return LSM6_SUCCESS;
+}
+
+lsm6_result_t lsm6_get_temp_data(lsm6_device_t *device, float *data) 
+{
+    if (device == NULL || device->hspi == NULL || device->CS_GPIOx == NULL || data == NULL) 
+    {
+        #ifdef LSM6_DEBUG
+        printf("[ERROR] [LSM6] [TEMPERATURE DATA] Data struct, device struct, or some of the device struct's contents are NULL.\n");
+        #endif
+
+        return LSM6_ERROR;
+    }
+
+    uint8_t rx_buf[2];
+    LSM6_CHECK(lsm6_read(device, LSM6_REG_OUT_TEMP_L, &rx_buf[0], sizeof(rx_buf)));
+
+    uint8_t raw_data = ((uint16_t)rx_buf[1]<<8) | rx_buf[0];
+    *data = ((float)raw_data / LSM6_TEMPERATURE_SENSITIVITY) + 25.f;
+
+    #ifdef LSM6_DEBUG
+    printf("[DEBUG] [LSM6] [TEMPERATURE DATA] Function completed successfully.\n");
     #endif
 
     return LSM6_SUCCESS;
