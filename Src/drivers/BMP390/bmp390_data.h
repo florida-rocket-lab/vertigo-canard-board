@@ -85,6 +85,7 @@ typedef enum
 
 } bmp390_reg_t;
 
+/* Configuration helper structs */
 typedef union
 {
     struct
@@ -96,6 +97,21 @@ typedef union
     };
     uint8_t value;
 } bmp390_pwr_ctrl_u;
+
+typedef union
+{
+    struct
+    {
+        uint8_t int_od : 1;
+        uint8_t int_level : 1;
+        uint8_t int_latch : 1;
+        uint8_t fwtm_en : 1;
+        uint8_t ffull_en : 1;
+        uint8_t int_ds : 1;
+        uint8_t drdy_en : 1;
+    };
+    uint8_t value;
+} bmp390_int_ctrl_u;
 
 /* Pressure and temperature calibration coefficients */
 typedef union

@@ -3,6 +3,7 @@
 
 #include "stm32h7xx_hal.h"
 #include "bmp390_data.h"
+#include <stdbool.h>
 
 /* ENUMS AND STRUCT DEFINITIONS */
 typedef enum
@@ -26,5 +27,9 @@ typedef enum
 bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi);
 
 bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data);
+
+void bmp390_data_ready_isr();
+
+bool bmp390_is_data_ready();
 
 #endif /* BMP390_H */

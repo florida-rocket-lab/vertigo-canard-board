@@ -2,6 +2,7 @@
 #include "bmp390.h"
 #include "spi.h"
 #include <math.h>
+#include <stdio.h>
 
 /* SPI MACROS */
 #define SPI_READ_BIT (1 << 7)
@@ -22,6 +23,7 @@
     } while (0)
 
 /* STATIC VARIABLE DECLARATIONS */
+static volatile bool data_ready = false;
 
 /* STATIC FUNCTION DECLARATIONS */
 static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data *data);
@@ -56,8 +58,14 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
     bmp390_pwr_ctrl_u pwr_config = {0};
     pwr_config.press_en = 1;
     pwr_config.temp_en = 1;
-    pwr_config.mode = 0b11;
+    pwr_config.mode = 3;
     BMP390_CHECK(bmp390_write(hspi, BMP390_REG_PWR_CTRL, &pwr_config.value));
+
+    bmp390_int_ctrl_u int_config = {0};
+    int_config.int_level = 1;
+    int_config.int_latch = 1;
+    int_config.drdy_en = 1;
+    BMP390_CHECK(bmp390_write(hspi, BMP390_REG_INT_CTRL, &int_config.value));
 
     /* Gather pressure and temperature calibration coefficients from the sensor */
     bmp390_calib_data_s calib;
@@ -68,19 +76,25 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
 
 bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data)
 {
-    if (hspi == NULL || data == NULL)
+    if (!bmp390_is_data_ready())
     {
-        return BMP390_ERROR;
+        return BMP390_SUCCESS;
     }
 
-    bmp390_raw_data raw_data;
-    bmp390_get_raw_data(hspi, &raw_data);
+    /* Read int status register to clear the interrupt, and set data_ready to false. The order matters. */
+    data_ready = false;
 
-    bmp390_calib_data_s calib_data;
-    bmp390_get_calib_data(&hspi1, &calib_data);
+    uint8_t int_buff;
+    BMP390_CHECK(bmp390_read(hspi, BMP390_REG_INT_STATUS, &int_buff, 1));
+
+    bmp390_raw_data raw_data = {0};
+    bmp390_get_raw_data(hspi, &raw_data);
 
     float raw_temp = raw_data.temp;
     float raw_pressure = raw_data.pressure;
+
+    bmp390_calib_data_s calib_data;
+    bmp390_get_calib_data(&hspi1, &calib_data);
 
     /* Temporary variables */
     float partial_data1;
@@ -117,6 +131,16 @@ bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data)
     data->pressure_pa = partial_out1 + partial_out2 + partial_data4;
 
     return BMP390_SUCCESS;
+}
+
+void bmp390_data_ready_isr()
+{
+    data_ready = true;
+}
+
+bool bmp390_is_data_ready()
+{
+    return data_ready;
 }
 
 static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data *data)

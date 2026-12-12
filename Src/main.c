@@ -54,7 +54,7 @@
 void SystemClock_Config(void);
 static void MPU_Config(void);
 /* USER CODE BEGIN PFP */
-
+void DWT_Init(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -116,6 +116,7 @@ int main(void)
   MX_USB_DEVICE_Init();
   MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
+  DWT_Init();
   bmp390_init(&hspi1);
   /* USER CODE END 2 */
 
@@ -126,10 +127,17 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    bmp390_data barometer_data;
-    bmp390_get_data(&hspi1, &barometer_data);
 
-    printf("Pressure: %f, Temperature: %f\n", barometer_data.pressure_pa, barometer_data.temp_c);
+    bmp390_data barometer_data;
+    uint32_t start = DWT->CYCCNT;
+    bmp390_get_data(&hspi1, &barometer_data);
+    uint32_t elapsed = DWT->CYCCNT - start;
+
+    float elapsed_us =
+        ((float)elapsed / SystemCoreClock) * 1000000.0f;
+    printf("Time us: %f\n", elapsed_us);
+
+    // printf("Temp: %f, Pressure: %f\n", barometer_data.temp_c, barometer_data.pressure_pa);
   }
   /* USER CODE END 3 */
 }
@@ -195,7 +203,20 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+void DWT_Init(void)
+{
+  // Enable the trace unit
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
 
+  // Unlock DWT on Cortex-M7 implementations with a lock
+  DWT->LAR = 0xC5ACCE55;
+
+  // Reset cycle counter
+  DWT->CYCCNT = 0;
+
+  // Enable cycle counter
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+}
 /* USER CODE END 4 */
 
 /* MPU Configuration */

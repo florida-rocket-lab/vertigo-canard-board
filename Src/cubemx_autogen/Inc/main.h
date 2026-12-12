@@ -59,6 +59,9 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define BARO1_CS_Pin GPIO_PIN_4
 #define BARO1_CS_GPIO_Port GPIOC
+#define BARO_INT_Pin GPIO_PIN_5
+#define BARO_INT_GPIO_Port GPIOC
+#define BARO_INT_EXTI_IRQn EXTI9_5_IRQn
 
 /* USER CODE BEGIN Private defines */
 
