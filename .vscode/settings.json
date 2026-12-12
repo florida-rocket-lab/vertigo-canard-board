@@ -1,0 +1,10 @@
+{
+    "editor.formatOnSave": true,
+    "[cpp]": {
+        "editor.defaultFormatter": "ms-vscode.cpptools"
+    },
+    "C_Cpp.autoAddFileAssociations": false,
+    "files.associations": {
+        "*.h": "c"
+    }
+}
