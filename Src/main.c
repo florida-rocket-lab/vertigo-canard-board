@@ -133,7 +133,7 @@ int main(void)
     if (bmp390_get_data(&hspi1, &barometer_data) == BMP390_SUCCESS)
     {
 
-      // printf("Temp: %f, Pressure: %f\n", barometer_data.temp_c, barometer_data.pressure_pa);
+      printf("Temp: %f, Pressure: %f\n", barometer_data.temp_c, barometer_data.pressure_pa);
     }
     // uint32_t elapsed = DWT->CYCCNT - start;
 
