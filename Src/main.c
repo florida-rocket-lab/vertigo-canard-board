@@ -129,15 +129,17 @@ int main(void)
     /* USER CODE BEGIN 3 */
 
     bmp390_data barometer_data;
-    uint32_t start = DWT->CYCCNT;
-    bmp390_get_data(&hspi1, &barometer_data);
-    uint32_t elapsed = DWT->CYCCNT - start;
+    // uint32_t start = DWT->CYCCNT;
+    if (bmp390_get_data(&hspi1, &barometer_data) == BMP390_SUCCESS)
+    {
 
-    float elapsed_us =
-        ((float)elapsed / SystemCoreClock) * 1000000.0f;
-    printf("Time us: %f\n", elapsed_us);
+      // printf("Temp: %f, Pressure: %f\n", barometer_data.temp_c, barometer_data.pressure_pa);
+    }
+    // uint32_t elapsed = DWT->CYCCNT - start;
 
-    // printf("Temp: %f, Pressure: %f\n", barometer_data.temp_c, barometer_data.pressure_pa);
+    // float elapsed_us =
+    //     ((float)elapsed / SystemCoreClock) * 1000000.0f;
+    // printf("Time us: %f\n", elapsed_us);
   }
   /* USER CODE END 3 */
 }

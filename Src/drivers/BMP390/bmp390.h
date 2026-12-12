@@ -10,9 +10,17 @@ typedef enum
 {
     BMP390_SUCCESS,
     BMP390_ERROR,
+    /* Barometer is working but data has not been sent yet */
+    BMP390_DATA_NOT_READY,
     BMP390_SPI_FAIL,
     BMP390_WRONG_DEVICE,
 } bmp390_result_t;
+
+typedef struct
+{
+    float temp_c;
+    float pressure_pa;
+} bmp390_data;
 
 /**
  * @brief Initialize BMP390 to output pressure data.
@@ -30,6 +38,6 @@ bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data);
 
 void bmp390_data_ready_isr();
 
-bool bmp390_is_data_ready();
+uint8_t bmp390_is_data_ready();
 
 #endif /* BMP390_H */

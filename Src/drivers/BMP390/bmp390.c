@@ -23,7 +23,7 @@
     } while (0)
 
 /* STATIC VARIABLE DECLARATIONS */
-static volatile bool data_ready = false;
+static volatile uint8_t data_ready = false;
 
 /* STATIC FUNCTION DECLARATIONS */
 static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data *data);
@@ -61,6 +61,7 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
     pwr_config.mode = 3;
     BMP390_CHECK(bmp390_write(hspi, BMP390_REG_PWR_CTRL, &pwr_config.value));
 
+    /* Configure the data ready interrupt */
     bmp390_int_ctrl_u int_config = {0};
     int_config.int_level = 1;
     int_config.int_latch = 1;
@@ -78,10 +79,10 @@ bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data)
 {
     if (!bmp390_is_data_ready())
     {
-        return BMP390_SUCCESS;
+        return BMP390_DATA_NOT_READY;
     }
 
-    /* Read int status register to clear the interrupt, and set data_ready to false. The order matters. */
+    /* Set data_ready to false, and read int status register to clear the interrupt. The order matters. */
     data_ready = false;
 
     uint8_t int_buff;
@@ -138,7 +139,7 @@ void bmp390_data_ready_isr()
     data_ready = true;
 }
 
-bool bmp390_is_data_ready()
+uint8_t bmp390_is_data_ready()
 {
     return data_ready;
 }

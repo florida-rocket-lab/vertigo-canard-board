@@ -155,17 +155,11 @@ typedef struct
     uint8_t configured : 1;
 } bmp390_calib_data_s;
 
+/* Raw data struct */
 typedef struct
 {
     uint32_t temp;
     uint32_t pressure;
 } bmp390_raw_data;
-
-/* End user structs */
-typedef struct
-{
-    float temp_c;
-    float pressure_pa;
-} bmp390_data;
 
 #endif /* BMP390_DATA_H */
