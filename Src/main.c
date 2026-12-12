@@ -126,10 +126,10 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    float pressure_data;
-    bmp390_get_compensated_pressure(&hspi1, &pressure_data);
+    bmp390_data barometer_data;
+    bmp390_get_data(&hspi1, &barometer_data);
 
-    printf("Pressure: %f\n", pressure_data);
+    printf("Pressure: %f, Temperature: %f\n", barometer_data.pressure_pa, barometer_data.temp_c);
   }
   /* USER CODE END 3 */
 }

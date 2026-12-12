@@ -1,5 +1,4 @@
 #include "stm32h7xx_hal.h"
-#include "bmp390_data.h"
 #include "bmp390.h"
 #include "spi.h"
 #include <math.h>
@@ -25,6 +24,7 @@
 /* STATIC VARIABLE DECLARATIONS */
 
 /* STATIC FUNCTION DECLARATIONS */
+static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data *data);
 static bmp390_result_t bmp390_read(SPI_HandleTypeDef *hspi, bmp390_reg_t reg, uint8_t *rx_data, uint8_t size);
 static bmp390_result_t bmp390_write(SPI_HandleTypeDef *hspi, bmp390_reg_t reg, const uint8_t *tx_data);
 static bmp390_result_t bmp390_get_calib_data(SPI_HandleTypeDef *hspi, bmp390_calib_data_s *calib_data);
@@ -66,21 +66,21 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
     return BMP390_SUCCESS;
 }
 
-bmp390_result_t bmp390_get_compensated_pressure(SPI_HandleTypeDef *hspi, float *data)
+bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data)
 {
     if (hspi == NULL || data == NULL)
     {
         return BMP390_ERROR;
     }
 
-    uint32_t raw_pressure;
-    bmp390_get_raw_pressure(hspi, &raw_pressure);
-
-    float temp;
-    bmp390_get_compensated_temperature(hspi, &temp);
+    bmp390_raw_data raw_data;
+    bmp390_get_raw_data(hspi, &raw_data);
 
     bmp390_calib_data_s calib_data;
-    bmp390_get_calib_data(hspi, &calib_data);
+    bmp390_get_calib_data(&hspi1, &calib_data);
+
+    float raw_temp = raw_data.temp;
+    float raw_pressure = raw_data.pressure;
 
     /* Temporary variables */
     float partial_data1;
@@ -89,6 +89,14 @@ bmp390_result_t bmp390_get_compensated_pressure(SPI_HandleTypeDef *hspi, float *
     float partial_data4;
     float partial_out1;
     float partial_out2;
+
+    partial_data1 = (float)(raw_temp - calib_data.par_t1);
+    partial_data2 = (float)(partial_data1 * calib_data.par_t2);
+
+    data->temp_c = partial_data2 + (partial_data1 * partial_data1) * calib_data.par_t3;
+
+    /* Temporary and also temperature*/
+    float temp = data->temp_c;
 
     /* Calibration data */
     partial_data1 = calib_data.par_p6 * temp;
@@ -106,56 +114,23 @@ bmp390_result_t bmp390_get_compensated_pressure(SPI_HandleTypeDef *hspi, float *
     partial_data3 = partial_data1 * partial_data2;
     partial_data4 = partial_data3 + ((float)raw_pressure * (float)raw_pressure * (float)raw_pressure) * calib_data.par_p11;
 
-    *data = partial_out1 + partial_out2 + partial_data4;
+    data->pressure_pa = partial_out1 + partial_out2 + partial_data4;
 
     return BMP390_SUCCESS;
 }
 
-bmp390_result_t bmp390_get_compensated_temperature(SPI_HandleTypeDef *hspi, float *data)
-{
-    uint32_t raw_temp;
-    bmp390_calib_data_s calib_data;
-
-    bmp390_get_calib_data(&hspi1, &calib_data);
-    bmp390_get_raw_temperature(hspi, &raw_temp);
-
-    float partial_data1;
-    float partial_data2;
-
-    partial_data1 = (float)(raw_temp - calib_data.par_t1);
-    partial_data2 = (float)(partial_data1 * calib_data.par_t2);
-
-    *data = partial_data2 + (partial_data1 * partial_data1) * calib_data.par_t3;
-
-    return BMP390_SUCCESS;
-}
-
-bmp390_result_t bmp390_get_raw_pressure(SPI_HandleTypeDef *hspi, uint32_t *data)
+static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data *data)
 {
     if (hspi == NULL || data == NULL)
     {
         return BMP390_ERROR;
     }
 
-    uint8_t rx_data[3];
-    BMP390_CHECK(bmp390_read(hspi, BMP390_REG_DATA_0, &rx_data[0], 3));
+    uint8_t rx_data[6];
+    BMP390_CHECK(bmp390_read(hspi, BMP390_REG_DATA_0, &rx_data[0], 6));
 
-    *data = ((uint32_t)rx_data[2] << 16) | ((uint32_t)rx_data[1] << 8) | (uint32_t)rx_data[0];
-
-    return BMP390_SUCCESS;
-}
-
-bmp390_result_t bmp390_get_raw_temperature(SPI_HandleTypeDef *hspi, uint32_t *data)
-{
-    if (hspi == NULL || data == NULL)
-    {
-        return BMP390_ERROR;
-    }
-
-    uint8_t rx_data[3];
-    BMP390_CHECK(bmp390_read(hspi, BMP390_REG_DATA_3, &rx_data[0], 3));
-
-    *data = ((uint32_t)rx_data[2] << 16) | ((uint32_t)rx_data[1] << 8) | (uint32_t)rx_data[0];
+    data->pressure = ((uint32_t)rx_data[2] << 16) | ((uint32_t)rx_data[1] << 8) | (uint32_t)rx_data[0];
+    data->temp = ((uint32_t)rx_data[5] << 16) | ((uint32_t)rx_data[4] << 8) | (uint32_t)rx_data[3];
 
     return BMP390_SUCCESS;
 }
