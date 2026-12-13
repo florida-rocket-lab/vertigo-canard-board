@@ -20,6 +20,7 @@ typedef struct
     float accel_x;
     float accel_y;
     float accel_z;
+    float timestamp_ms;
 } lsm6_accel_data_s;
 
 typedef struct
@@ -27,6 +28,7 @@ typedef struct
     float gyro_x;
     float gyro_y;
     float gyro_z;
+    float timestamp_ms;
 } lsm6_gyro_data_s;
 
 typedef struct

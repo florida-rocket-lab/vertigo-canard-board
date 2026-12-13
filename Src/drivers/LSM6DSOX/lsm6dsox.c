@@ -53,6 +53,10 @@ lsm6_result_t lsm6_init(lsm6_device_t *device)
     result = 0b00000001;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL3_C, &result));
 
+    /* Disable I2C */
+    result = 0b00000100;
+    LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL4_C, &result));
+
     /* Enable accelerometer and set its ODR */
     result = 0b01010000;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL1_XL, &result));
@@ -60,6 +64,10 @@ lsm6_result_t lsm6_init(lsm6_device_t *device)
     /* Enable gyroscope and set its ODR */
     result = 0b01010000;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL2_G, &result));
+
+    /* Enable timestamp counter */
+    result = 0b00100000;
+    LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL10_C, &result));
 
     #ifdef LSM6_DEBUG
     printf("[DEBUG] [LSM6] [INIT] Function completed successfully.\n");
@@ -80,13 +88,21 @@ lsm6_result_t lsm6_get_accel_data(lsm6_device_t *device, lsm6_accel_data_s *data
         return LSM6_ERROR;
     }
 
+    /* Read data from the accelerometer */
     uint8_t rx_buf[6];
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_A, &rx_buf[0], sizeof(rx_buf)));
+    LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_A, &rx_buf[0], 6));
 
     /* Multiply raw data with sensitivity and divide by 1000 to get result in g */
     data->accel_x = (int16_t)(((uint16_t)rx_buf[1]<<8) | rx_buf[0]) * LSM6_ACCEL_CURRENT_SENSITIVITY / 1000.f;
     data->accel_y = (int16_t)(((uint16_t)rx_buf[3]<<8) | rx_buf[2]) * LSM6_ACCEL_CURRENT_SENSITIVITY / 1000.f;
     data->accel_z = (int16_t)(((uint16_t)rx_buf[5]<<8) | rx_buf[4]) * LSM6_ACCEL_CURRENT_SENSITIVITY / 1000.f;
+
+    /* Read data from timestamp counter */
+    LSM6_CHECK(lsm6_read(device, LSM6_REG_TIMESTAMP0, &rx_buf[0], 4));
+
+    /* Convert timestamp counter raw data to ms */
+    uint32_t raw_data = ((uint32_t)rx_buf[3]<<24) | ((uint32_t)rx_buf[2]<<16) | ((uint32_t)rx_buf[1]<<8) | (uint32_t)rx_buf[0];
+    data->timestamp_ms = raw_data * 25.f / 1000.f;
 
     #ifdef LSM6_DEBUG
     printf("[DEBUG] [LSM6] [ACCELEROMETER DATA] Function completed successfully.\n");
@@ -108,12 +124,19 @@ lsm6_result_t lsm6_get_gyro_data(lsm6_device_t *device, lsm6_gyro_data_s *data)
     }
 
     uint8_t rx_buf[6];
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_G, &rx_buf[0], sizeof(rx_buf)));
+    LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_G, &rx_buf[0], 6));
 
     /* Multiply raw data with sensitivity and divide by 1000 to get result in dps */
     data->gyro_x = (int16_t)(((uint16_t)rx_buf[1]<<8) | rx_buf[0]) * LSM6_GYRO_CURRENT_SENSITIVITY / 1000.f;
     data->gyro_y = (int16_t)(((uint16_t)rx_buf[3]<<8) | rx_buf[2]) * LSM6_GYRO_CURRENT_SENSITIVITY / 1000.f;
     data->gyro_z = (int16_t)(((uint16_t)rx_buf[5]<<8) | rx_buf[4]) * LSM6_GYRO_CURRENT_SENSITIVITY / 1000.f;
+
+    /* Read data from timestamp counter */
+    LSM6_CHECK(lsm6_read(device, LSM6_REG_TIMESTAMP0, &rx_buf[0], 4));
+
+    /* Convert timestamp counter raw data to ms */
+    uint32_t raw_data = ((uint32_t)rx_buf[3]<<24) | ((uint32_t)rx_buf[2]<<16) | ((uint32_t)rx_buf[1]<<8) | (uint32_t)rx_buf[0];
+    data->timestamp_ms = raw_data * 25.f / 1000.f;
 
     #ifdef LSM6_DEBUG
     printf("[DEBUG] [LSM6] [GYRO DATA] Function completed successfully.\n");
@@ -136,8 +159,8 @@ lsm6_result_t lsm6_get_temp_data(lsm6_device_t *device, float *data)
     uint8_t rx_buf[2];
     LSM6_CHECK(lsm6_read(device, LSM6_REG_OUT_TEMP_L, &rx_buf[0], sizeof(rx_buf)));
 
-    uint8_t raw_data = ((uint16_t)rx_buf[1]<<8) | rx_buf[0];
-    *data = ((float)raw_data / LSM6_TEMPERATURE_SENSITIVITY) + 25.f;
+    int16_t raw_data = (int16_t)(((uint16_t)rx_buf[1]<<8) | (uint16_t)rx_buf[0]);
+    *data = (raw_data / LSM6_TEMPERATURE_SENSITIVITY) + 25.f;
 
     #ifdef LSM6_DEBUG
     printf("[DEBUG] [LSM6] [TEMPERATURE DATA] Function completed successfully.\n");
