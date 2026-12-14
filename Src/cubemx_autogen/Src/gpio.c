@@ -53,30 +53,20 @@ void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(BMP390_1_CS_GPIO_Port, BMP390_1_CS_Pin, GPIO_PIN_SET);
 
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(BARO1_CS_GPIO_Port, BARO1_CS_Pin, GPIO_PIN_SET);
-
-  /*Configure GPIO pin : PC13 */
-  GPIO_InitStruct.Pin = GPIO_PIN_13;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : BARO1_CS_Pin */
-  GPIO_InitStruct.Pin = BARO1_CS_Pin;
+  /*Configure GPIO pin : BMP390_1_CS_Pin */
+  GPIO_InitStruct.Pin = BMP390_1_CS_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
-  HAL_GPIO_Init(BARO1_CS_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(BMP390_1_CS_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : BARO_INT_Pin */
-  GPIO_InitStruct.Pin = BARO_INT_Pin;
+  /*Configure GPIO pin : BMP390_1_INT_Pin */
+  GPIO_InitStruct.Pin = BMP390_1_INT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(BARO_INT_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(BMP390_1_INT_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI9_5_IRQn, 0, 0);
