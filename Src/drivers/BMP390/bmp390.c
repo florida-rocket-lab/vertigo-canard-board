@@ -91,23 +91,28 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
 bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data)
 {
     /* Return if interrupt flag has not been set */
-    if (!bmp390_is_data_ready())
+    if (!int_data.data_ready)
     {
         return BMP390_DATA_NOT_READY;
     }
 
-    /* Set data_ready to false gather the timestamp, and read int status register to clear the interrupt. */
+    /* Set data_ready to false and gather the timestamp.  */
     int_data.data_ready = false;
     data->timestamp = int_data.timestamp;
+
+    /* Read int status register to clear the interrupt. */
     uint8_t int_buff;
     BMP390_CHECK(bmp390_read(hspi, BMP390_REG_INT_STATUS, &int_buff, 1));
 
+    /* Gather the raw data from the sensor */
     bmp390_raw_data_s raw_data = {0};
     bmp390_get_raw_data(hspi, &raw_data);
 
+    /* Gather the calibration data from the sensor */
     bmp390_calib_data_s calib_data;
     bmp390_get_calib_data(&hspi1, &calib_data);
 
+    /* Compensate the raw data with the calibration data */
     bmp390_compensate(&raw_data, &calib_data, data);
 
     return BMP390_SUCCESS;
@@ -117,11 +122,6 @@ void bmp390_data_ready_isr(uint32_t timestamp)
 {
     int_data.data_ready = true;
     int_data.timestamp = timestamp;
-}
-
-uint8_t bmp390_is_data_ready()
-{
-    return int_data.data_ready;
 }
 
 /* PRIVATE FUNCTION DEFINITIONS */

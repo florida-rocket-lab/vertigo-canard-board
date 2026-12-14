@@ -34,10 +34,24 @@ typedef struct
  */
 bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi);
 
+/**
+ * @brief Get timestamped temperature and pressure data from BMP390
+ *
+ * @param data Pointer to a `bmp390_data` that will store the timestamp, temperature, and pressure
+ * @param hspi Pointer to a `SPI_HandleTypeDef` used in SPI read/write operations.
+ *
+ * @retval 0 (BMP390_SUCCESS) - Successfully gathered new value from BMP390.
+ * @retval 1 (BMP390_ERROR) - `NULL` value on one or more parameters.
+ * @retval 2 (BMP390_SPI_FAIL) - Failed at one of the SPI read/write operations.
+ * @retval 4 (BMP390_DATA_NOT_READY) - BMP390 not ready to output new value.
+ */
 bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data);
 
+/**
+ * @brief Gets called from BMP390 isr, sets the data_ready flag to true
+ *
+ * @param timestamp Time in us of the ISR call.
+ */
 void bmp390_data_ready_isr(uint32_t timestamp);
-
-uint8_t bmp390_is_data_ready();
 
 #endif /* BMP390_H */
