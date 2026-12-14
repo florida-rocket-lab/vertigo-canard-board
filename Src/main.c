@@ -167,8 +167,8 @@ int main(void)
     lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_buf[0], &gyro_buf[0], 16, NULL);
     if (result == LSM6_SUCCESS) 
     {
-      printf("X Accelerometer Data: %f\n at %d ms", accel_buf[0].accel_x, accel_buf[0].timestamp_ms);
-      printf("X Gyroscope Data: %f\n at %d ms", gyro_buf[0].gyro_x, accel_buf[0].timestamp_ms);
+      printf("X Accelerometer Data: %f\n at %f ms", accel_buf[0].accel_x, accel_buf[0].timestamp_ms);
+      printf("X Gyroscope Data: %f\n at %f ms", gyro_buf[0].gyro_x, accel_buf[0].timestamp_ms);
     }
   }
   /* USER CODE END 3 */
