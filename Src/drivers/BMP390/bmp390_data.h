@@ -102,7 +102,7 @@ typedef enum
 {
     BMP390_SLEEP_MODE,
     BMP390_FORCED_MODE,
-    BMP390_NORMAL_MODE
+    BMP390_NORMAL_MODE = 3
 } bmp390_pwr_ctrl_mode_t;
 
 typedef union
