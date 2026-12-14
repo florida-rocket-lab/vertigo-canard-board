@@ -98,6 +98,13 @@ typedef union
     uint8_t value;
 } bmp390_pwr_ctrl_u;
 
+typedef enum
+{
+    BMP390_SLEEP_MODE,
+    BMP390_FORCED_MODE,
+    BMP390_NORMAL_MODE
+} bmp390_pwr_ctrl_mode_t;
+
 typedef union
 {
     struct
@@ -135,6 +142,12 @@ typedef union
     };
     uint8_t value;
 } bmp390_fifo_config_2_u;
+
+typedef enum
+{
+    BMP390_FIFO_FLUSH = 0xB0,
+    BMP390_SOFTRESET = 0xB6
+} bmp390_cmd_t;
 
 /* Pressure and temperature calibration coefficients */
 typedef union
@@ -185,7 +198,7 @@ typedef struct
     uint32_t pressure;
 } bmp390_raw_data_s;
 
-/* Interrupt structs */
+/* Interrupt struct */
 typedef struct
 {
     uint8_t data_ready;

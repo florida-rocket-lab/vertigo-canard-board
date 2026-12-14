@@ -139,7 +139,6 @@ int main(void)
     }
 
     // uint32_t elapsed = DWT->CYCCNT - start;
-
     // float elapsed_us =
     //     ((float)elapsed / SystemCoreClock) * 1000000.0f;
     // printf("Time us: %f\n", elapsed_us);

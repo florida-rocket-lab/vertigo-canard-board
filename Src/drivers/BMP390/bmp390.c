@@ -1,5 +1,6 @@
 #include "stm32h7xx_hal.h"
 #include "bmp390.h"
+#include "bmp390_compensation.h"
 #include "spi.h"
 #include <math.h>
 #include <stdio.h>
@@ -26,12 +27,12 @@
 static volatile bmp_390_interrupt_data_s int_data = {false, 0};
 
 /* STATIC FUNCTION DECLARATIONS */
-static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data_s *data);
 static bmp390_result_t bmp390_read(SPI_HandleTypeDef *hspi, bmp390_reg_t reg, uint8_t *rx_data, uint8_t size);
 static bmp390_result_t bmp390_write(SPI_HandleTypeDef *hspi, bmp390_reg_t reg, const uint8_t *tx_data);
+static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data_s *data);
 static bmp390_result_t bmp390_get_calib_data(SPI_HandleTypeDef *hspi, bmp390_calib_data_s *calib_data);
 
-/* FUNCTION DEFINITIONS */
+/* PUBLIC FUNCTION DEFINITIONS */
 bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
 {
     if (hspi == NULL)
@@ -49,8 +50,8 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
         return BMP390_WRONG_DEVICE;
     }
 
-    /* Perform a software reset and wait 5ms*/
-    data = 0xB6;
+    /* Perform a software reset and wait 5ms */
+    data = BMP390_SOFTRESET;
     BMP390_CHECK(bmp390_write(hspi, BMP390_REG_CMD, &data));
     HAL_Delay(5);
 
@@ -58,7 +59,7 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
     bmp390_pwr_ctrl_u pwr_config = {0};
     pwr_config.press_en = 1;
     pwr_config.temp_en = 1;
-    pwr_config.mode = 3;
+    pwr_config.mode = BMP390_NORMAL_MODE;
     BMP390_CHECK(bmp390_write(hspi, BMP390_REG_PWR_CTRL, &pwr_config.value));
 
     /* Configure the interrupt */
@@ -89,12 +90,13 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
 
 bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data)
 {
+    /* Return if interrupt flag has not been set */
     if (!bmp390_is_data_ready())
     {
         return BMP390_DATA_NOT_READY;
     }
 
-    /* Set data_ready to false gather the timestamp, and read int status register to clear the interrupt. The order matters. */
+    /* Set data_ready to false gather the timestamp, and read int status register to clear the interrupt. */
     int_data.data_ready = false;
     data->timestamp = int_data.timestamp;
     uint8_t int_buff;
@@ -103,49 +105,10 @@ bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data)
     bmp390_raw_data_s raw_data = {0};
     bmp390_get_raw_data(hspi, &raw_data);
 
-    float raw_temp = raw_data.temp;
-    float raw_pressure = raw_data.pressure;
-    float raw_pressure_squared = raw_pressure * raw_pressure;
-    float raw_pressure_cubed = raw_pressure * raw_pressure * raw_pressure;
-
     bmp390_calib_data_s calib_data;
     bmp390_get_calib_data(&hspi1, &calib_data);
 
-    /* Temporary variables */
-    float partial_data1;
-    float partial_data2;
-    float partial_data3;
-    float partial_data4;
-    float partial_out1;
-    float partial_out2;
-
-    partial_data1 = (float)(raw_temp - calib_data.par_t1);
-    partial_data2 = (float)(partial_data1 * calib_data.par_t2);
-
-    data->temp_c = partial_data2 + (partial_data1 * partial_data1) * calib_data.par_t3;
-
-    /* Temporary and also temperature*/
-    float temp = data->temp_c;
-    float temp_squared = temp * temp;
-    float temp_cubed = temp * temp * temp;
-
-    /* Calibration data */
-    partial_data1 = calib_data.par_p6 * temp;
-    partial_data2 = calib_data.par_p7 * temp_squared;
-    partial_data3 = calib_data.par_p8 * temp_cubed;
-    partial_out1 = calib_data.par_p5 + partial_data1 + partial_data2 + partial_data3;
-
-    partial_data1 = calib_data.par_p2 * temp;
-    partial_data2 = calib_data.par_p3 * temp_squared;
-    partial_data3 = calib_data.par_p4 * temp_cubed;
-    partial_out2 = raw_pressure * (calib_data.par_p1 + partial_data1 + partial_data2 + partial_data3);
-
-    partial_data1 = raw_pressure_squared;
-    partial_data2 = calib_data.par_p9 + calib_data.par_p10 * temp;
-    partial_data3 = partial_data1 * partial_data2;
-    partial_data4 = partial_data3 + raw_pressure_cubed * calib_data.par_p11;
-
-    data->pressure_pa = partial_out1 + partial_out2 + partial_data4;
+    bmp390_compensate(&raw_data, &calib_data, data);
 
     return BMP390_SUCCESS;
 }
@@ -161,22 +124,7 @@ uint8_t bmp390_is_data_ready()
     return int_data.data_ready;
 }
 
-static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data_s *data)
-{
-    if (hspi == NULL || data == NULL)
-    {
-        return BMP390_ERROR;
-    }
-
-    uint8_t rx_data[6];
-    BMP390_CHECK(bmp390_read(hspi, BMP390_REG_DATA_0, &rx_data[0], 6));
-
-    data->pressure = ((uint32_t)rx_data[2] << 16) | ((uint32_t)rx_data[1] << 8) | (uint32_t)rx_data[0];
-    data->temp = ((uint32_t)rx_data[5] << 16) | ((uint32_t)rx_data[4] << 8) | (uint32_t)rx_data[3];
-
-    return BMP390_SUCCESS;
-}
-
+/* PRIVATE FUNCTION DEFINITIONS */
 static bmp390_result_t bmp390_read(SPI_HandleTypeDef *hspi, bmp390_reg_t reg, uint8_t *rx_data, uint8_t size)
 {
     uint8_t rx_buf[2 + size]; /* Extra space for garbage data from sending reg addr */
@@ -222,6 +170,22 @@ static bmp390_result_t bmp390_write(SPI_HandleTypeDef *hspi, bmp390_reg_t reg, c
     {
         return BMP390_SPI_FAIL;
     }
+
+    return BMP390_SUCCESS;
+}
+
+static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data_s *data)
+{
+    if (hspi == NULL || data == NULL)
+    {
+        return BMP390_ERROR;
+    }
+
+    uint8_t rx_data[6];
+    BMP390_CHECK(bmp390_read(hspi, BMP390_REG_DATA_0, &rx_data[0], 6));
+
+    data->pressure = ((uint32_t)rx_data[2] << 16) | ((uint32_t)rx_data[1] << 8) | (uint32_t)rx_data[0];
+    data->temp = ((uint32_t)rx_data[5] << 16) | ((uint32_t)rx_data[4] << 8) | (uint32_t)rx_data[3];
 
     return BMP390_SUCCESS;
 }

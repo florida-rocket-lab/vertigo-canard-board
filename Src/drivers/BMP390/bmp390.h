@@ -10,10 +10,9 @@ typedef enum
 {
     BMP390_SUCCESS,
     BMP390_ERROR,
-    /* Barometer is working but data has not been sent yet */
-    BMP390_DATA_NOT_READY,
     BMP390_SPI_FAIL,
     BMP390_WRONG_DEVICE,
+    BMP390_DATA_NOT_READY,
 } bmp390_result_t;
 
 typedef struct
@@ -24,7 +23,7 @@ typedef struct
 } bmp390_data;
 
 /**
- * @brief Initialize BMP390 to output pressure data.
+ * @brief Initialize BMP390 to output pressure and temperature data.
  *
  * @param hspi Pointer to a `SPI_HandleTypeDef` used in SPI read/write operations.
  *
