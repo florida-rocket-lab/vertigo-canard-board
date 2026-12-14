@@ -20,6 +20,22 @@
 /* TEMPERATURE SENSOR SENSITIVITY */
 #define LSM6_TEMPERATURE_SENSITIVITY    256.f
 
+/* FIFO DATA DEFINITIONS */
+typedef enum 
+{
+    LSM6_TAG_GYRO   = 0x01,
+    LSM6_TAG_ACCEL  = 0x02,
+    LSM6_TAG_TEMP   = 0x03,
+    LSM6_TAG_TIME   = 0x04,
+} lsm6_fifo_tag_t;
+
+typedef struct
+{
+    lsm6_fifo_tag_t tag_id;
+    uint8_t tag_cnt;
+    uint8_t data[6];
+} lsm6_fifo_data_s;
+
 /* GENERAL REGISTERS */
 typedef enum
 {
