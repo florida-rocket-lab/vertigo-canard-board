@@ -69,17 +69,18 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
     BMP390_CHECK(bmp390_write(hspi, BMP390_REG_INT_CTRL, &int_config.value));
 
     /* Configure the FIFO */
-    bmp390_fifo_config_1_u fifo_config_1 = {0};
-    fifo_config_1.fifo_mode = 1;
-    fifo_config_1.fifo_press_en = 1;
-    fifo_config_1.fifo_temp_en = 1;
+    // bmp390_fifo_config_1_u fifo_config_1 = {0};
+    // fifo_config_1.fifo_mode = 1;
+    // fifo_config_1.fifo_press_en = 1;
+    // fifo_config_1.fifo_temp_en = 1;
     // BMP390_CHECK(bmp390_write(hspi, BMP390_REG_FIFO_CONFIG_1, &fifo_config_1.value));
 
-    bmp390_fifo_config_2_u fifo_config_2 = {0};
-    fifo_config_2.data_select = 1;
+    // bmp390_fifo_config_2_u fifo_config_2 = {0};
+    // fifo_config_2.data_select = 1;
     // BMP390_CHECK(bmp390_write(hspi, BMP390_REG_FIFO_CONFIG_2, &fifo_config_2.value));
 
-    /* Gather pressure and temperature calibration coefficients from the sensor */
+    /* Gather pressure and temperature calibration coefficients from the sensor.
+    We wanna do this the first time in init, so that each subsequent call doesn't take as long. */
     bmp390_calib_data_s calib;
     bmp390_get_calib_data(hspi, &calib);
 
