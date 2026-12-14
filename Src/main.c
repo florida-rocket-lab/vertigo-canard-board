@@ -50,19 +50,19 @@ SPI_HandleTypeDef hspi3;
 
 /* USER CODE BEGIN PV */
 
-lsm6_device_t IMU1 = {
+lsm6_device_s IMU1 = {
   .hspi = &hspi1,
   .CS_GPIOx = IMU1_CS_GPIO_Port,
   .CS_GPIO_Pin = IMU1_CS_Pin,
 };
 
-lsm6_device_t IMU2 = {
+lsm6_device_s IMU2 = {
   .hspi = &hspi1,
   .CS_GPIOx = IMU2_CS_GPIO_Port,
   .CS_GPIO_Pin = IMU2_CS_Pin,
 };
 
-lsm6_device_t IMU3 = {
+lsm6_device_s IMU3 = {
   .hspi = &hspi1,
   .CS_GPIOx = IMU3_CS_GPIO_Port,
   .CS_GPIO_Pin = IMU3_CS_Pin,
@@ -144,24 +144,32 @@ int main(void)
   /* USER CODE BEGIN 2 */
   HAL_Delay(1000);
   lsm6_result_t status = lsm6_init(&IMU1);
-  lsm6_accel_data_s data;
-  if (status != LSM6_SUCCESS) 
-  {
-    // return 1;
-  }
+  // lsm6_accel_data_s data;
+  // if (status != LSM6_SUCCESS) 
+  // {
+  //   // return 1;
+  // }
   // HAL_GPIO_WritePin(IMU1_CS_GPIO_Port, IMU1_CS_Pin, GPIO_PIN_RESET);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  lsm6_accel_data_s accel_buf[16];
+  lsm6_gyro_data_s gyro_buf[16];
   while (1)
   {
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    lsm6_get_accel_data(&IMU1, &data);
-    printf("X Data: %f\n", data.accel_x);
-    
+    // lsm6_get_accel_data(&IMU1, &data);
+    // printf("X Data: %f\n", data.accel_x);
+
+    lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_buf[0], &gyro_buf[0], 16, NULL);
+    if (result == LSM6_SUCCESS) 
+    {
+      printf("X Accelerometer Data: %f\n at %d ms", accel_buf[0].accel_x, accel_buf[0].timestamp_ms);
+      printf("X Gyroscope Data: %f\n at %d ms", gyro_buf[0].gyro_x, accel_buf[0].timestamp_ms);
+    }
   }
   /* USER CODE END 3 */
 }
