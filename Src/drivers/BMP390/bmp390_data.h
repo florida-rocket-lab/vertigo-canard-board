@@ -113,6 +113,29 @@ typedef union
     uint8_t value;
 } bmp390_int_ctrl_u;
 
+typedef union
+{
+    struct
+    {
+        uint8_t fifo_mode : 1;
+        uint8_t fifo_stop_on_full : 1;
+        uint8_t fifo_time_en : 1;
+        uint8_t fifo_press_en : 1;
+        uint8_t fifo_temp_en : 1;
+    };
+    uint8_t value;
+} bmp390_fifo_config_1_u;
+
+typedef union
+{
+    struct
+    {
+        uint8_t fifo_subsampling : 3;
+        uint8_t data_select : 2;
+    };
+    uint8_t value;
+} bmp390_fifo_config_2_u;
+
 /* Pressure and temperature calibration coefficients */
 typedef union
 {
@@ -160,6 +183,13 @@ typedef struct
 {
     uint32_t temp;
     uint32_t pressure;
-} bmp390_raw_data;
+} bmp390_raw_data_s;
+
+/* Interrupt structs */
+typedef struct
+{
+    uint8_t data_ready;
+    uint32_t timestamp;
+} bmp_390_interrupt_data_s;
 
 #endif /* BMP390_DATA_H */

@@ -20,6 +20,7 @@ typedef struct
 {
     float temp_c;
     float pressure_pa;
+    uint32_t timestamp;
 } bmp390_data;
 
 /**
@@ -36,7 +37,7 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi);
 
 bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data);
 
-void bmp390_data_ready_isr();
+void bmp390_data_ready_isr(uint32_t timestamp);
 
 uint8_t bmp390_is_data_ready();
 

@@ -19,6 +19,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "spi.h"
+#include "tim.h"
 #include "usb_device.h"
 #include "gpio.h"
 
@@ -115,9 +116,11 @@ int main(void)
   MX_GPIO_Init();
   MX_USB_DEVICE_Init();
   MX_SPI1_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   DWT_Init();
   bmp390_init(&hspi1);
+  HAL_TIM_Base_Start(&htim2);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -132,9 +135,9 @@ int main(void)
     // uint32_t start = DWT->CYCCNT;
     if (bmp390_get_data(&hspi1, &barometer_data) == BMP390_SUCCESS)
     {
-
-      printf("Temp: %f, Pressure: %f\n", barometer_data.temp_c, barometer_data.pressure_pa);
+      printf("Temp: %f, Pressure: %f, Time: %f\n", barometer_data.temp_c, barometer_data.pressure_pa, (float)(barometer_data.timestamp / 1000.0));
     }
+
     // uint32_t elapsed = DWT->CYCCNT - start;
 
     // float elapsed_us =

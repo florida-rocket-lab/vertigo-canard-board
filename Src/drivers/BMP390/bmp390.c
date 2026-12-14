@@ -23,10 +23,10 @@
     } while (0)
 
 /* STATIC VARIABLE DECLARATIONS */
-static volatile uint8_t data_ready = false;
+static volatile bmp_390_interrupt_data_s int_data = {false, 0};
 
 /* STATIC FUNCTION DECLARATIONS */
-static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data *data);
+static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data_s *data);
 static bmp390_result_t bmp390_read(SPI_HandleTypeDef *hspi, bmp390_reg_t reg, uint8_t *rx_data, uint8_t size);
 static bmp390_result_t bmp390_write(SPI_HandleTypeDef *hspi, bmp390_reg_t reg, const uint8_t *tx_data);
 static bmp390_result_t bmp390_get_calib_data(SPI_HandleTypeDef *hspi, bmp390_calib_data_s *calib_data);
@@ -54,19 +54,30 @@ bmp390_result_t bmp390_init(SPI_HandleTypeDef *hspi)
     BMP390_CHECK(bmp390_write(hspi, BMP390_REG_CMD, &data));
     HAL_Delay(5);
 
-    /* Enable pressure sensor and set power mode to normal */
+    /* Enable pressure and temp sensor and set power mode to normal */
     bmp390_pwr_ctrl_u pwr_config = {0};
     pwr_config.press_en = 1;
     pwr_config.temp_en = 1;
     pwr_config.mode = 3;
     BMP390_CHECK(bmp390_write(hspi, BMP390_REG_PWR_CTRL, &pwr_config.value));
 
-    /* Configure the data ready interrupt */
+    /* Configure the interrupt */
     bmp390_int_ctrl_u int_config = {0};
     int_config.int_level = 1;
     int_config.int_latch = 1;
     int_config.drdy_en = 1;
     BMP390_CHECK(bmp390_write(hspi, BMP390_REG_INT_CTRL, &int_config.value));
+
+    /* Configure the FIFO */
+    bmp390_fifo_config_1_u fifo_config_1 = {0};
+    fifo_config_1.fifo_mode = 1;
+    fifo_config_1.fifo_press_en = 1;
+    fifo_config_1.fifo_temp_en = 1;
+    // BMP390_CHECK(bmp390_write(hspi, BMP390_REG_FIFO_CONFIG_1, &fifo_config_1.value));
+
+    bmp390_fifo_config_2_u fifo_config_2 = {0};
+    fifo_config_2.data_select = 1;
+    // BMP390_CHECK(bmp390_write(hspi, BMP390_REG_FIFO_CONFIG_2, &fifo_config_2.value));
 
     /* Gather pressure and temperature calibration coefficients from the sensor */
     bmp390_calib_data_s calib;
@@ -82,13 +93,13 @@ bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data)
         return BMP390_DATA_NOT_READY;
     }
 
-    /* Set data_ready to false, and read int status register to clear the interrupt. The order matters. */
-    data_ready = false;
-
+    /* Set data_ready to false gather the timestamp, and read int status register to clear the interrupt. The order matters. */
+    int_data.data_ready = false;
+    data->timestamp = int_data.timestamp;
     uint8_t int_buff;
     BMP390_CHECK(bmp390_read(hspi, BMP390_REG_INT_STATUS, &int_buff, 1));
 
-    bmp390_raw_data raw_data = {0};
+    bmp390_raw_data_s raw_data = {0};
     bmp390_get_raw_data(hspi, &raw_data);
 
     float raw_temp = raw_data.temp;
@@ -138,17 +149,18 @@ bmp390_result_t bmp390_get_data(SPI_HandleTypeDef *hspi, bmp390_data *data)
     return BMP390_SUCCESS;
 }
 
-void bmp390_data_ready_isr()
+void bmp390_data_ready_isr(uint32_t timestamp)
 {
-    data_ready = true;
+    int_data.data_ready = true;
+    int_data.timestamp = timestamp;
 }
 
 uint8_t bmp390_is_data_ready()
 {
-    return data_ready;
+    return int_data.data_ready;
 }
 
-static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data *data)
+static bmp390_result_t bmp390_get_raw_data(SPI_HandleTypeDef *hspi, bmp390_raw_data_s *data)
 {
     if (hspi == NULL || data == NULL)
     {
