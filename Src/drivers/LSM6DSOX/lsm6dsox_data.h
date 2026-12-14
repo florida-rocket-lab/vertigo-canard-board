@@ -179,4 +179,17 @@ typedef enum
     LSM6_REG_FIFO_DATA_OUT_Z_H        = 0x7E
 } lsm6_reg_t;
 
+typedef union {
+    struct {
+        uint16_t diff_fifo : 10;
+        uint8_t reserved : 1;
+        uint8_t fifo_ovr_latched : 1;
+        uint8_t counter_bdr_ia : 1;
+        uint8_t fifo_full_ia : 1;
+        uint8_t fifo_ovr_ia : 1;
+        uint8_t fifo_wtm_ia : 1;
+    };
+    uint8_t bytes[2];
+} lsm6_fifo_status_u;
+
 #endif /* LSM6DSOX_DATA_H */

@@ -196,11 +196,12 @@ lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel
     }
 
     /* Read raw count of FIFO entries in storage */
-    uint8_t rx_buf[2];
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_FIFO_STATUS1, &rx_buf[0], 2));
+    lsm6_fifo_status_u fifo_status = {0};
+
+    LSM6_CHECK(lsm6_read(device, LSM6_REG_FIFO_STATUS1, fifo_status.bytes, 2));
 
     /* Check if FIFO is completely full */
-    if ((rx_buf[1] & 0b01000000) != 0) 
+    if (fifo_status.fifo_full_ia) 
     {
         #ifdef LSM6_DEBUG
         printf("[WARNING] [LSM6] [FIFO DATA] FIFO is completely full, old data has been discarded to make way for new data.\n");
@@ -210,7 +211,7 @@ lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel
     }
 
     /* Check if there is data in FIFO */
-    if ((rx_buf[1] & 0b10000000) != 0) 
+    if (fifo_status.fifo_ovr_ia) 
     {
         #ifdef LSM6_DEBUG
         printf("[DEBUG] [LSM6] [FIFO DATA] FIFO doesn't have a new bach. Function returned early.\n");
@@ -220,7 +221,7 @@ lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel
     }
 
     /* Format raw count data to something usable */
-    uint16_t fifo_count = ((uint16_t)(rx_buf[1] & 0b00000011)<<8) | (uint16_t)rx_buf[0];
+    uint16_t fifo_count = fifo_status.diff_fifo;
 
     #ifdef LSM6_DEBUG
     if (fifo_count % 3 != 0)
@@ -377,7 +378,7 @@ static lsm6_result_t lsm6_fifo_read(lsm6_device_s *device, lsm6_fifo_data_s *fif
         uint8_t rx_buf[7];
         LSM6_CHECK(lsm6_read(device, LSM6_REG_FIFO_DATA_OUT_TAG, &rx_buf[0], 7));
 
-        fifo_buf[i].tag_id = rx_buf[0] & 0b11111000;
+        fifo_buf[i].tag_id = (rx_buf[0] & 0b11111000) >> 3;
         fifo_buf[i].tag_cnt = rx_buf[0] & 0b00000110;
 
         for (uint8_t j = 0; j < 6; ++j) 
