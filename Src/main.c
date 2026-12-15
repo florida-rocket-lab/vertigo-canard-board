@@ -118,16 +118,8 @@ int main(void)
   /* USER CODE BEGIN 2 */
   DWT_Init();
   HAL_TIM_Base_Start(&htim2);
-  HAL_Delay(1000);
   lsm6_result_t status = lsm6_init(&IMU1, &htim2);
   UNUSED(status);
-  // lsm6_accel_data_s data;
-  // if (status != LSM6_SUCCESS)
-  // {
-  //   // return 1;
-  // }
-  // HAL_GPIO_WritePin(IMU1_CS_GPIO_Port, IMU1_CS_Pin, GPIO_PIN_RESET);
-  /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
@@ -138,22 +130,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    // lsm6_get_accel_data(&IMU1, &data);
-    // printf("X Data: %f\n", data.accel_x);
-
-    uint16_t samples_read;
-    // uint32_t start = DWT->CYCCNT;
-    lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_data, &gyro_data, 16, &samples_read);
-
-    // uint32_t elapsed = DWT->CYCCNT - start;
-    // float elapsed_us =
-    //     ((float)elapsed / SystemCoreClock) * 1000000.0f;
-    // printf("Time us: %f, Samples: %lu\n", elapsed_us, samples_read);
-    if (result == LSM6_SUCCESS)
-    {
-      DEBUG_PRINTF("X Accelerometer Data: %f at %lld us\n", accel_data.accel_x, accel_data.timestamp_us);
-      DEBUG_PRINTF("X Gyroscope Data: %f at %lld us\n", gyro_data.gyro_x, accel_data.timestamp_us);
-    }
+    lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_data, &gyro_data, 16, NULL);
   }
 }
 /* USER CODE END 3 */
