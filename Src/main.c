@@ -142,12 +142,12 @@ int main(void)
     // printf("X Data: %f\n", data.accel_x);
 
     uint16_t samples_read;
-    uint32_t start = DWT->CYCCNT;
+    // uint32_t start = DWT->CYCCNT;
     lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_data, &gyro_data, 16, &samples_read);
 
-    uint32_t elapsed = DWT->CYCCNT - start;
-    float elapsed_us =
-        ((float)elapsed / SystemCoreClock) * 1000000.0f;
+    // uint32_t elapsed = DWT->CYCCNT - start;
+    // float elapsed_us =
+    //     ((float)elapsed / SystemCoreClock) * 1000000.0f;
     // printf("Time us: %f, Samples: %lu\n", elapsed_us, samples_read);
     if (result == LSM6_SUCCESS)
     {

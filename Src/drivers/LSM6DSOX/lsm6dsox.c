@@ -218,7 +218,7 @@ lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel
 
     /* Set data_ready to false to prepare for next interrupt. */
     int_data.data_ready = false;
-    uint32_t last_timestamp = int_data.timestamp;
+    // uint32_t last_timestamp = int_data.timestamp;
     // DEBUG_PRINTF("Time of int: %ld\n", int_data.timestamp);
 
     /* Read raw count of FIFO entries in storage */
