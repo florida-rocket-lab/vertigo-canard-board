@@ -48,6 +48,8 @@ SPI_HandleTypeDef hspi1;
 SPI_HandleTypeDef hspi2;
 SPI_HandleTypeDef hspi3;
 
+TIM_HandleTypeDef htim2;
+
 /* USER CODE BEGIN PV */
 
 lsm6_device_s IMU1 = {
@@ -68,6 +70,8 @@ lsm6_device_s IMU3 = {
   .CS_GPIO_Pin = IMU3_CS_Pin,
 };
 
+static volatile uint8_t data_ready = 0;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -77,6 +81,7 @@ static void MX_GPIO_Init(void);
 static void MX_SPI1_Init(void);
 static void MX_SPI2_Init(void);
 static void MX_SPI3_Init(void);
+static void MX_TIM2_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -141,9 +146,11 @@ int main(void)
   MX_SPI1_Init();
   MX_SPI2_Init();
   MX_SPI3_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
   HAL_Delay(1000);
-  lsm6_result_t status = lsm6_init(&IMU1);
+  lsm6_result_t status = lsm6_init(&IMU1, &htim2);
+  UNUSED(status);
   // lsm6_accel_data_s data;
   // if (status != LSM6_SUCCESS) 
   // {
@@ -164,12 +171,19 @@ int main(void)
     // lsm6_get_accel_data(&IMU1, &data);
     // printf("X Data: %f\n", data.accel_x);
 
-    lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_buf[0], &gyro_buf[0], 16, NULL);
-    if (result == LSM6_SUCCESS) 
+    if (data_ready == 1) 
     {
-      printf("X Accelerometer Data: %f at %lf ms\n", accel_buf[0].accel_x, accel_buf[0].timestamp_ms);
-      printf("X Gyroscope Data: %f at %lf ms\n", gyro_buf[0].gyro_x, accel_buf[0].timestamp_ms);
+      lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_buf[0], &gyro_buf[0], 16, NULL);
+      data_ready = 0;
+
+      if (result == LSM6_SUCCESS) 
+      {
+        printf("X Accelerometer Data: %f at %lld us\n", accel_buf[0].accel_x, accel_buf[0].timestamp_us);
+        printf("X Gyroscope Data: %f at %lld us\n", gyro_buf[0].gyro_x, accel_buf[0].timestamp_us);
+      }
     }
+
+    
   }
   /* USER CODE END 3 */
 }
@@ -189,7 +203,7 @@ void SystemClock_Config(void)
 
   /** Configure the main internal regulator output voltage
   */
-  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE2);
 
   while(!__HAL_PWR_GET_FLAG(PWR_FLAG_VOSRDY)) {}
 
@@ -379,6 +393,51 @@ static void MX_SPI3_Init(void)
 }
 
 /**
+  * @brief TIM2 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_TIM2_Init(void)
+{
+
+  /* USER CODE BEGIN TIM2_Init 0 */
+
+  /* USER CODE END TIM2_Init 0 */
+
+  TIM_ClockConfigTypeDef sClockSourceConfig = {0};
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
+
+  /* USER CODE BEGIN TIM2_Init 1 */
+
+  /* USER CODE END TIM2_Init 1 */
+  htim2.Instance = TIM2;
+  htim2.Init.Prescaler = 63;
+  htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim2.Init.Period = 4294967295;
+  htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  if (HAL_TIM_Base_Init(&htim2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
+  if (HAL_TIM_ConfigClockSource(&htim2, &sClockSourceConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim2, &sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM2_Init 2 */
+
+  /* USER CODE END TIM2_Init 2 */
+
+}
+
+/**
   * @brief GPIO Initialization Function
   * @param None
   * @retval None
@@ -402,13 +461,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(IMU3_CS_GPIO_Port, IMU3_CS_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET);
-
-  /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOD, IMU2_CS_Pin|IMU1_CS_Pin, GPIO_PIN_SET);
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_9, GPIO_PIN_SET);
 
   /*Configure GPIO pin : IMU3_CS_Pin */
   GPIO_InitStruct.Pin = IMU3_CS_Pin;
@@ -417,12 +470,11 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(IMU3_CS_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : PC13 */
-  GPIO_InitStruct.Pin = GPIO_PIN_13;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  /*Configure GPIO pins : IMU3_INT_Pin IMU2_INT_Pin IMU1_INT_Pin */
+  GPIO_InitStruct.Pin = IMU3_INT_Pin|IMU2_INT_Pin|IMU1_INT_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
 
   /*Configure GPIO pins : IMU2_CS_Pin IMU1_CS_Pin */
   GPIO_InitStruct.Pin = IMU2_CS_Pin|IMU1_CS_Pin;
@@ -431,12 +483,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : PB9 */
-  GPIO_InitStruct.Pin = GPIO_PIN_9;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI9_5_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
+
+  HAL_NVIC_SetPriority(IMU2_INT_EXTI_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(IMU2_INT_EXTI_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
@@ -444,6 +496,14 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    if (GPIO_Pin == IMU1_INT_Pin)
+    {
+      data_ready = 1;
+    }
+}
 
 /* USER CODE END 4 */
 

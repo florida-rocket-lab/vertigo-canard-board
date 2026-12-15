@@ -21,7 +21,7 @@ typedef struct
     float accel_x;
     float accel_y;
     float accel_z;
-    float timestamp_ms;
+    uint64_t timestamp_us;
 } lsm6_accel_data_s;
 
 typedef struct
@@ -29,7 +29,7 @@ typedef struct
     float gyro_x;
     float gyro_y;
     float gyro_z;
-    float timestamp_ms;
+    uint64_t timestamp_us;
 } lsm6_gyro_data_s;
 
 typedef struct
@@ -43,13 +43,15 @@ typedef struct
  * @brief Initialize LSM6DSOX to start outputing gyroscope and accelerometer data.
  * 
  * @param device Pointer to a 'lsm6_device_s' used in SPI read/write operations.
+ * @param htim Pointer to a `TIM_HandleTypeDef` used to record a time offset for timestamp counter data
+ *             to be consistent with MCU global timer. Set to `NULL` to record no time offset.
  * 
  * @retval 0 (LSM6_SUCCESS) - Successfully initialized.
  * @retval 1 (LSM6_ERROR) - `NULL` value on one or more parameters.
  * @retval 2 (LSM6_SPI_FAIL) - Failed at one of the SPI read/write operations.
  * @retval 3 (LSM6_WRONG_DEVICE) - Failed to read or verify the DEVID matches the LSM6DSOX DEVID.
  */
-lsm6_result_t lsm6_init(lsm6_device_s *device);
+lsm6_result_t lsm6_init(lsm6_device_s *device, TIM_HandleTypeDef *htim);
 
 /**
  * @brief Returns the xyz data in g's from the LSM6DSOX accelerometer and timestamp counter data in a

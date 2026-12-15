@@ -59,8 +59,17 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define IMU3_CS_Pin GPIO_PIN_2
 #define IMU3_CS_GPIO_Port GPIOE
+#define IMU3_INT_Pin GPIO_PIN_8
+#define IMU3_INT_GPIO_Port GPIOD
+#define IMU3_INT_EXTI_IRQn EXTI9_5_IRQn
 #define IMU2_CS_Pin GPIO_PIN_9
 #define IMU2_CS_GPIO_Port GPIOD
+#define IMU2_INT_Pin GPIO_PIN_10
+#define IMU2_INT_GPIO_Port GPIOD
+#define IMU2_INT_EXTI_IRQn EXTI15_10_IRQn
+#define IMU1_INT_Pin GPIO_PIN_6
+#define IMU1_INT_GPIO_Port GPIOD
+#define IMU1_INT_EXTI_IRQn EXTI9_5_IRQn
 #define IMU1_CS_Pin GPIO_PIN_7
 #define IMU1_CS_GPIO_Port GPIOD
 

@@ -20,6 +20,35 @@
 /* TEMPERATURE SENSOR SENSITIVITY */
 #define LSM6_TEMPERATURE_SENSITIVITY    256.f
 
+/* RAW DATA DEFINITIONS */
+typedef union {
+    struct {
+        int16_t raw_x;
+        int16_t raw_y;
+        int16_t raw_z;
+    };
+    uint8_t bytes[6];
+} lsm6_accel_raw_data_u;
+
+typedef union {
+    struct {
+        int16_t raw_x;
+        int16_t raw_y;
+        int16_t raw_z;
+    };
+    uint8_t bytes[6];
+} lsm6_gyro_raw_data_u;
+
+typedef union {
+    uint32_t raw_data;
+    uint8_t bytes[4];
+} lsm6_timestamp_raw_data_u;
+
+typedef union {
+    int16_t raw_data;
+    uint8_t bytes[2];
+} lsm6_temp_raw_data_u;
+
 /* FIFO DATA DEFINITIONS */
 typedef enum 
 {
@@ -35,6 +64,19 @@ typedef struct
     uint8_t tag_cnt;
     uint8_t data[6];
 } lsm6_fifo_data_s;
+
+typedef union {
+    struct {
+        uint16_t diff_fifo : 10;
+        uint8_t reserved : 1;
+        uint8_t fifo_ovr_latched : 1;
+        uint8_t counter_bdr_ia : 1;
+        uint8_t fifo_full_ia : 1;
+        uint8_t fifo_ovr_ia : 1;
+        uint8_t fifo_wtm_ia : 1;
+    };
+    uint8_t bytes[2];
+} lsm6_fifo_status_u;
 
 /* GENERAL REGISTERS */
 typedef enum
@@ -179,17 +221,241 @@ typedef enum
     LSM6_REG_FIFO_DATA_OUT_Z_H        = 0x7E
 } lsm6_reg_t;
 
+/* CONTROL REGISTER CONFIGURATION MACROS */
+#define LSM6_CTRL1_LPF2_XL_EN             (1u<<1)
+#define LSM6_CTRL1_FS_XL_MASK             (3u<<2)
+#define LSM6_CTRL1_FS_XL_2G               (0u<<2)
+#define LSM6_CTRL1_FS_XL_4G               (2u<<2)
+#define LSM6_CTRL1_FS_XL_8G               (3u<<2)
+#define LSM6_CTRL1_FS_XL_16G              (1u<<2)
+#define LSM6_CTRL1_ODR_XL_MASK            (0xFu<<4)
+#define LSM6_CTRL1_ODR_XL_POWERDOWN       (0x0u<<4)
+#define LSM6_CTRL1_ODR_XL_1Hz6            (0xBu<<4)
+#define LSM6_CTRL1_ODR_XL_12Hz5           (0x1u<<4)
+#define LSM6_CTRL1_ODR_XL_26Hz            (0x2u<<4)
+#define LSM6_CTRL1_ODR_XL_52Hz            (0x3u<<4)
+#define LSM6_CTRL1_ODR_XL_104Hz           (0x4u<<4)
+#define LSM6_CTRL1_ODR_XL_208Hz           (0x5u<<4)
+#define LSM6_CTRL1_ODR_XL_416Hz           (0x6u<<4)
+#define LSM6_CTRL1_ODR_XL_833Hz           (0x7u<<4)
+#define LSM6_CTRL1_ODR_XL_1kHz66          (0x8u<<4)
+#define LSM6_CTRL1_ODR_XL_3kHz33          (0x9u<<4)
+#define LSM6_CTRL1_ODR_XL_6kHz66          (0xAu<<4)
+
+#define LSM6_CTRL2_FS_125                 (1u<<1)
+#define LSM6_CTRL2_FS_G_MASK              (7u<<1)
+#define LSM6_CTRL2_FS_G_125DPS            (1u<<1)
+#define LSM6_CTRL2_FS_G_250DPS            (0u<<2)
+#define LSM6_CTRL2_FS_G_500DPS            (1u<<2)
+#define LSM6_CTRL2_FS_G_1000DPS           (2u<<2)
+#define LSM6_CTRL2_FS_G_2000DPS           (3u<<2)
+#define LSM6_CTRL2_ODR_G_MASK             (0xFu<<4)
+#define LSM6_CTRL2_ODR_G_POWERDOWN        (0x0u<<4)
+#define LSM6_CTRL2_ODR_G_12Hz5            (0x1u<<4)
+#define LSM6_CTRL2_ODR_G_26Hz             (0x2u<<4)
+#define LSM6_CTRL2_ODR_G_52Hz             (0x3u<<4)
+#define LSM6_CTRL2_ODR_G_104Hz            (0x4u<<4)
+#define LSM6_CTRL2_ODR_G_208Hz            (0x5u<<4)
+#define LSM6_CTRL2_ODR_G_416Hz            (0x6u<<4)
+#define LSM6_CTRL2_ODR_G_833Hz            (0x7u<<4)
+#define LSM6_CTRL2_ODR_G_1kHz66           (0x8u<<4)
+#define LSM6_CTRL2_ODR_G_3kHz33           (0x9u<<4)
+#define LSM6_CTRL2_ODR_G_6kHz66           (0xAu<<4)
+
+#define LSM6_CTRL3_SW_RESET               (1u<<0)
+#define LSM6_CTRL3_IF_INC                 (1u<<2)
+#define LSM6_CTRL3_SIM_MASK               (1u<<3)
+#define LSM6_CTRL3_SIM_4WIRE              (0u<<3)
+#define LSM6_CTRL3_SIM_3WIRE              (1u<<3)
+#define LSM6_CTRL3_PP_OD_MASK             (1u<<4)
+#define LSM6_CTRL3_PP_OD_PUSH_PULL        (0u<<4)
+#define LSM6_CTRL3_PP_OD_OPEN_DRAIN       (1u<<4)
+#define LSM6_CTRL3_H_LACTIVE_MASK         (1u<<5)
+#define LSM6_CTRL3_H_LACTIVE_HIGH         (0u<<5)
+#define LSM6_CTRL3_H_LACTIVE_LOW          (1u<<5)
+#define LSM6_CTRL3_BDU                    (1u<<6)
+#define LSM6_CTRL3_BOOT                   (1u<<7)
+
+#define LSM6_CTRL4_LPF1_SEL_G             (1u<<1)
+#define LSM6_CTRL4_I2C_DISABLE            (1u<<2)
+#define LSM6_CTRL4_DRDY_MASK              (1u<<3)
+#define LSM6_CTRL4_INT2_ON_INT1           (1u<<5)
+#define LSM6_CTRL4_SLEEP_G                (1u<<6)
+
+#define LSM6_CTRL5_ST_XL_MASK             (3u<<0)
+#define LSM6_CTRL5_ST_XL_DISABLED         (0u<<0)
+#define LSM6_CTRL5_ST_XL_POSITIVE         (1u<<0)
+#define LSM6_CTRL5_ST_XL_NEGATIVE         (2u<<0)
+#define LSM6_CTRL5_ST_G_MASK              (3u<<2)
+#define LSM6_CTRL5_ST_G_DISABLED          (0u<<2)
+#define LSM6_CTRL5_ST_G_POSITIVE          (1u<<2)
+#define LSM6_CTRL5_ST_G_NEGATIVE          (3u<<2)
+#define LSM6_CTRL5_ROUNDING_STATUS        (1u<<4)
+#define LSM6_CTRL5_ROUNDING_MASK          (3u<<5)
+#define LSM6_CTRL5_ROUNDING_DISABLED      (0u<<5)
+#define LSM6_CTRL5_ROUNDING_XL            (1u<<5)
+#define LSM6_CTRL5_ROUNDING_G             (2u<<5)
+#define LSM6_CTRL5_ROUNDING_XL_G          (3u<<5)
+#define LSM6_CTRL5_XL_ULP_EN              (1u<<7)
+
+#define LSM6_CTRL6_FTYPE_MASK             (7u<<0)
+#define LSM6_CTRL6_FTYPE_0                (0u<<0)
+#define LSM6_CTRL6_FTYPE_1                (1u<<0)
+#define LSM6_CTRL6_FTYPE_2                (2u<<0)
+#define LSM6_CTRL6_FTYPE_3                (3u<<0)
+#define LSM6_CTRL6_FTYPE_4                (4u<<0)
+#define LSM6_CTRL6_FTYPE_5                (5u<<0)
+#define LSM6_CTRL6_FTYPE_6                (6u<<0)
+#define LSM6_CTRL6_FTYPE_7                (7u<<0)
+#define LSM6_CTRL6_USR_OFF_W_MASK         (1u<<3)
+#define LSM6_CTRL6_USR_OFF_W_2_POW_N10    (0u<<3)
+#define LSM6_CTRL6_USR_OFF_W_2_POW_N6     (1u<<3)
+#define LSM6_CTRL6_XL_HM_MODE_MASK        (1u<<4)
+#define LSM6_CTRL6_XL_HM_MODE_ENABLED     (0u<<4)
+#define LSM6_CTRL6_XL_HM_MODE_DISABLED    (1u<<4)
+#define LSM6_CTRL6_LVL2_EN                (1u<<5)
+#define LSM6_CTRL6_LVL1_EN                (1u<<6)
+#define LSM6_CTRL6_TRIG_EN                (1u<<7)
+#define LSM6_CTRL6_DEN_MODE_MASK          (7u<<5)
+#define LSM6_CTRL6_DEN_DISABLED           (0u<<5)
+#define LSM6_CTRL6_DEN_EDGE_TRIGGER       (4u<<5)
+#define LSM6_CTRL6_DEN_LEVEL_TRIGGER      (2u<<5)
+#define LSM6_CTRL6_DEN_LEVEL_LATCHED      (3u<<5)
+#define LSM6_CTRL6_DEN_LEVEL_FIFO         (6u<<5)
+
+#define LSM6_CTRL7_OIS_ON                 (1u<<0)
+#define LSM6_CTRL7_USR_OFF_ON_OUT         (1u<<1)
+#define LSM6_CTRL7_OIS_ON_EN_MASK         (1u<<2)
+#define LSM6_CTRL7_OIS_ON_EN_SPI2         (0u<<2)
+#define LSM6_CTRL7_OIS_ON_EN_PRIMARY      (1u<<2)
+#define LSM6_CTRL7_HPM_G_MASK             (3u<<4)
+#define LSM6_CTRL7_HPM_G_16mHz            (0u<<4)
+#define LSM6_CTRL7_HPM_G_65mHz            (1u<<4)
+#define LSM6_CTRL7_HPM_G_260mHz           (2u<<4)
+#define LSM6_CTRL7_HPM_G_1Hz04            (3u<<4)
+#define LSM6_CTRL7_HP_EN_G                (1u<<6)
+#define LSM6_CTRL7_G_HM_MODE_MASK         (1u<<7)
+#define LSM6_CTRL7_G_HM_MODE_ENABLED      (0u<<7)
+#define LSM6_CTRL7_G_HM_MODE_DISABLED     (1u<<7)
+
+#define LSM6_CTRL8_LOW_PASS_ON_6D         (1u<<0)
+#define LSM6_CTRL8_XL_FS_MODE_MASK        (1u<<1)
+#define LSM6_CTRL8_XL_FS_MODE_SHARED      (0u<<1)
+#define LSM6_CTRL8_XL_FS_MODE_INDEPENDENT (1u<<1)
+#define LSM6_CTRL8_HP_SLOPE_XL_EN         (1u<<2)
+#define LSM6_CTRL8_FASTSETTL_MODE_XL      (1u<<3)
+#define LSM6_CTRL8_HP_REF_MODE_XL         (1u<<4)
+#define LSM6_CTRL8_HPCF_XL_MASK           (7u<<5)
+#define LSM6_CTRL8_HPCF_XL_ODR_DIV_4      (0u<<5)
+#define LSM6_CTRL8_HPCF_XL_ODR_DIV_10     (1u<<5)
+#define LSM6_CTRL8_HPCF_XL_ODR_DIV_20     (2u<<5)
+#define LSM6_CTRL8_HPCF_XL_ODR_DIV_45     (3u<<5)
+#define LSM6_CTRL8_HPCF_XL_ODR_DIV_100    (4u<<5)
+#define LSM6_CTRL8_HPCF_XL_ODR_DIV_200    (5u<<5)
+#define LSM6_CTRL8_HPCF_XL_ODR_DIV_400    (6u<<5)
+#define LSM6_CTRL8_HPCF_XL_ODR_DIV_800    (7u<<5)
+
+#define LSM6_CTRL9_I3C_DISABLE            (1u<<1)
+#define LSM6_CTRL9_DEN_LH_MASK            (1u<<2)
+#define LSM6_CTRL9_DEN_LH_LOW             (0u<<2)
+#define LSM6_CTRL9_DEN_LH_HIGH            (1u<<2)
+#define LSM6_CTRL9_DEN_XL_EN              (1u<<3)
+#define LSM6_CTRL9_DEN_XL_G_MASK          (1u<<4)
+#define LSM6_CTRL9_DEN_XL_G_GYRO          (0u<<4)
+#define LSM6_CTRL9_DEN_XL_G_ACCEL         (1u<<4)
+#define LSM6_CTRL9_DEN_Z                  (1u<<5)
+#define LSM6_CTRL9_DEN_Y                  (1u<<6)
+#define LSM6_CTRL9_DEN_X                  (1u<<7)
+#define LSM6_CTRL9_DEN_AXIS_MASK          (7u<<5)
+
+#define LSM6_CTRL10_TIMESTAMP_EN          (1u<<5)
+
+/* FIFO REGISTER CONFIGURATION MACROS */
+#define LSM6_FIFO_CTRL1_WTM_MASK              (0xFFu<<0)
+#define LSM6_FIFO_CTRL1_WTM(VAL)              ((VAL)&0xFFu)
+
+#define LSM6_FIFO_CTRL2_WTM8                  (1u<<0)
+#define LSM6_FIFO_CTRL2_WTM(VAL)              (((VAL)>>8)&0x01u)
+#define LSM6_FIFO_CTRL2_UNCOPTR_RATE_MASK     (3u<<1)
+#define LSM6_FIFO_CTRL2_UNCOPTR_RATE_DISABLE  (0u<<1)
+#define LSM6_FIFO_CTRL2_UNCOPTR_RATE_8        (1u<<1)
+#define LSM6_FIFO_CTRL2_UNCOPTR_RATE_16       (2u<<1)
+#define LSM6_FIFO_CTRL2_UNCOPTR_RATE_32       (3u<<1)
+#define LSM6_FIFO_CTRL2_ODRCHG_EN             (1u<<4)
+#define LSM6_FIFO_CTRL2_FIFO_COMPR_RT_EN      (1u<<6)
+#define LSM6_FIFO_CTRL2_STOP_ON_WTM           (1u<<7)
+
+#define LSM6_FIFO_CTRL3_BDR_XL_MASK           (0xFu<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_DISABLE        (0x0u<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_1Hz6           (0xBu<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_12Hz5          (0x1u<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_26Hz           (0x2u<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_52Hz           (0x3u<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_104Hz          (0x4u<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_208Hz          (0x5u<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_417Hz          (0x6u<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_833Hz          (0x7u<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_1kHz66         (0x8u<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_3kHz33         (0x9u<<0)
+#define LSM6_FIFO_CTRL3_BDR_XL_6kHz66         (0xAu<<0)
+#define LSM6_FIFO_CTRL3_BDR_GY_MASK           (0xFu<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_DISABLE        (0x0u<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_6Hz5           (0xBu<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_12Hz5          (0x1u<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_26Hz           (0x2u<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_52Hz           (0x3u<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_104Hz          (0x4u<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_208Hz          (0x5u<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_417Hz          (0x6u<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_833Hz          (0x7u<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_1kHz66         (0x8u<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_3kHz33         (0x9u<<4)
+#define LSM6_FIFO_CTRL3_BDR_GY_6kHz66         (0xAu<<4)
+
+#define LSM6_FIFO_CTRL4_FIFO_MODE_MASK        (7u<<0)
+#define LSM6_FIFO_CTRL4_FIFO_MODE_BYPASS      (0u<<0)
+#define LSM6_FIFO_CTRL4_FIFO_MODE_FIFO        (1u<<0)
+#define LSM6_FIFO_CTRL4_FIFO_MODE_CONT_TO_FIFO (3u<<0)
+#define LSM6_FIFO_CTRL4_FIFO_MODE_BYPASS_TO_CONT (4u<<0)
+#define LSM6_FIFO_CTRL4_FIFO_MODE_CONTINUOUS  (6u<<0)
+#define LSM6_FIFO_CTRL4_FIFO_MODE_BYPASS_TO_FIFO (7u<<0)
+#define LSM6_FIFO_CTRL4_ODR_T_BATCH_MASK      (3u<<4)
+#define LSM6_FIFO_CTRL4_ODR_T_BATCH_DISABLE   (0u<<4)
+#define LSM6_FIFO_CTRL4_ODR_T_BATCH_1Hz6      (1u<<4)
+#define LSM6_FIFO_CTRL4_ODR_T_BATCH_12Hz5     (2u<<4)
+#define LSM6_FIFO_CTRL4_ODR_T_BATCH_52Hz      (3u<<4)
+#define LSM6_FIFO_CTRL4_DEC_TS_BATCH_MASK     (3u<<6)
+#define LSM6_FIFO_CTRL4_DEC_TS_BATCH_DISABLE  (0u<<6)
+#define LSM6_FIFO_CTRL4_DEC_TS_BATCH_1        (1u<<6)
+#define LSM6_FIFO_CTRL4_DEC_TS_BATCH_8        (2u<<6)
+#define LSM6_FIFO_CTRL4_DEC_TS_BATCH_32       (3u<<6)
+
+/* INTERRUPT CONFIGURATION REGISTER MACROS */
+#define LSM6_INT1_CTRL_DRDY_XL           (1u<<0)
+#define LSM6_INT1_CTRL_DRDY_G            (1u<<1)
+#define LSM6_INT1_CTRL_BOOT              (1u<<2)
+#define LSM6_INT1_CTRL_FIFO_TH           (1u<<3)
+#define LSM6_INT1_CTRL_FIFO_OVR          (1u<<4)
+#define LSM6_INT1_CTRL_FIFO_FULL         (1u<<5)
+#define LSM6_INT1_CTRL_CNT_BDR           (1u<<6)
+#define LSM6_INT1_CTRL_DEN_DRDY_FLAG     (1u<<7)
+
+#define LSM6_INT2_CTRL_DRDY_XL           (1u<<0)
+#define LSM6_INT2_CTRL_DRDY_G            (1u<<1)
+#define LSM6_INT2_CTRL_DRDY_TEMP         (1u<<2)
+#define LSM6_INT2_CTRL_FIFO_TH           (1u<<3)
+#define LSM6_INT2_CTRL_FIFO_OVR          (1u<<4)
+#define LSM6_INT2_CTRL_FIFO_FULL         (1u<<5)
+#define LSM6_INT2_CTRL_CNT_BDR           (1u<<6)
+
+/* STATUS REGISTER STRUCTS */
 typedef union {
     struct {
-        uint16_t diff_fifo : 10;
-        uint8_t reserved : 1;
-        uint8_t fifo_ovr_latched : 1;
-        uint8_t counter_bdr_ia : 1;
-        uint8_t fifo_full_ia : 1;
-        uint8_t fifo_ovr_ia : 1;
-        uint8_t fifo_wtm_ia : 1;
+        uint8_t tda : 1;
+        uint8_t gda : 1;
+        uint8_t xlda : 1;
     };
-    uint8_t bytes[2];
-} lsm6_fifo_status_u;
+    uint8_t value;
+} lsm6_status_u;
 
 #endif /* LSM6DSOX_DATA_H */
