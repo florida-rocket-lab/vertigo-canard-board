@@ -18,17 +18,18 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "spi.h"
 #include "tim.h"
 #include "usb_device.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include <stdio.h>
-#include "usbd_cdc_if.h"
 #include "scheduler.h"
 #include "canard_api.h"
 #include "controller_service.h"
+#include "drivers/LSM6DSOX/lsm6dsox.h"
+#include "debug_printf.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -49,7 +50,23 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+lsm6_device_s IMU1 = {
+    .hspi = &hspi1,
+    .CS_GPIOx = IMU1_CS_GPIO_Port,
+    .CS_GPIO_Pin = IMU1_CS_Pin,
+};
 
+lsm6_device_s IMU2 = {
+    .hspi = &hspi1,
+    .CS_GPIOx = IMU2_CS_GPIO_Port,
+    .CS_GPIO_Pin = IMU2_CS_Pin,
+};
+
+lsm6_device_s IMU3 = {
+    .hspi = &hspi1,
+    .CS_GPIOx = IMU3_CS_GPIO_Port,
+    .CS_GPIO_Pin = IMU3_CS_Pin,
+};
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -61,26 +78,6 @@ void DWT_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-int _write(int file, char *ptr, int len)
-{
-  (void)file;
-
-  if (len <= 0)
-    return 0;
-
-  if (len > UINT16_MAX)
-    return -1;
-
-  uint8_t result = CDC_Transmit_FS((uint8_t *)ptr,
-                                   (uint16_t)len);
-
-  if (result == USBD_OK)
-  {
-    return len;
-  }
-
-  return -1;
-}
 /* USER CODE END 0 */
 
 /**
@@ -123,6 +120,10 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_SPI1_Init();
+  MX_SPI2_Init();
+  MX_SPI3_Init();
+  MX_TIM2_Init();
   MX_USB_DEVICE_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
@@ -136,6 +137,8 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  lsm6_accel_data_s accel_data;
+  lsm6_gyro_data_s gyro_data;
   while (1)
   {
     /* USER CODE END WHILE */
@@ -149,9 +152,10 @@ int main(void)
     // printf("Time us: %f\n", elapsed_us);
 
     run_scheduler();
+    lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_data, &gyro_data, 16, NULL);
   }
-  /* USER CODE END 3 */
 }
+/* USER CODE END 3 */
 
 /**
  * @brief System Clock Configuration
