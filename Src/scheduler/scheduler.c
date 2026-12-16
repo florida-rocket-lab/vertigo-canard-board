@@ -1,5 +1,6 @@
 #include "scheduler.h"
 #include "tim.h"
+#include "debug_printf.h"
 
 void do_task(void)
 {
@@ -29,7 +30,7 @@ void run_scheduler(void)
                 task->state = TASK_RUNNING;
                 task->prev_run_time = __HAL_TIM_GET_COUNTER(&htim2);
                 task->task_func(NULL);
-                printf("Task %d finished executing at time %ld\n", i, task->prev_run_time);
+                // DEBUG_PRINTF("Task %d finished executing at time %ld\n", i, task->prev_run_time);
                 task->state = TASK_READY;
             }
         }

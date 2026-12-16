@@ -27,7 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "scheduler.h"
 #include "canard_api.h"
-#include "controller_service.h"
+#include "services.h"
 #include "drivers/LSM6DSOX/lsm6dsox.h"
 #include "debug_printf.h"
 /* USER CODE END Includes */
@@ -50,23 +50,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-lsm6_device_s IMU1 = {
-    .hspi = &hspi1,
-    .CS_GPIOx = IMU1_CS_GPIO_Port,
-    .CS_GPIO_Pin = IMU1_CS_Pin,
-};
 
-lsm6_device_s IMU2 = {
-    .hspi = &hspi1,
-    .CS_GPIOx = IMU2_CS_GPIO_Port,
-    .CS_GPIO_Pin = IMU2_CS_Pin,
-};
-
-lsm6_device_s IMU3 = {
-    .hspi = &hspi1,
-    .CS_GPIOx = IMU3_CS_GPIO_Port,
-    .CS_GPIO_Pin = IMU3_CS_Pin,
-};
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -125,20 +109,21 @@ int main(void)
   MX_SPI3_Init();
   MX_TIM2_Init();
   MX_USB_DEVICE_Init();
-  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+  DWT_Init();
   HAL_TIM_Base_Start(&htim2);
   scheduler_init();
-  add_task(controller_service_task, 1000, 0);
 
-  DWT_Init();
   canard_init(0);
+  lsm6_service_init();
+
+  add_task(controller_service_task, 1000, 0);
+  add_task(lsm6_service_task, 1000, 1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  lsm6_accel_data_s accel_data;
-  lsm6_gyro_data_s gyro_data;
+
   while (1)
   {
     /* USER CODE END WHILE */
@@ -152,10 +137,9 @@ int main(void)
     // printf("Time us: %f\n", elapsed_us);
 
     run_scheduler();
-    lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_data, &gyro_data, 16, NULL);
   }
+  /* USER CODE END 3 */
 }
-/* USER CODE END 3 */
 
 /**
  * @brief System Clock Configuration

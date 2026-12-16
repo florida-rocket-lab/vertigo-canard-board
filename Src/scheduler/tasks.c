@@ -18,7 +18,7 @@ void init_tasks(void)
 
 bool add_task(void (*task_func)(), uint32_t scheduled_run_time, uint8_t task_id)
 {
-    if (task_func == NULL || scheduled_run_time <= 0 || task_id < 0 || task_id >= MAX_TASKS)
+    if (task_func == NULL || scheduled_run_time <= 0 || task_id >= MAX_TASKS)
     {
         return false;
     }
@@ -34,7 +34,7 @@ bool add_task(void (*task_func)(), uint32_t scheduled_run_time, uint8_t task_id)
 
 bool remove_task(uint8_t task_id)
 {
-    if (task_id < 0 || task_id >= MAX_TASKS)
+    if (task_id >= MAX_TASKS)
     {
         return false;
     }
@@ -51,7 +51,7 @@ bool remove_task(uint8_t task_id)
 
 bool set_task_state(uint8_t task_id, task_state_t new_state)
 {
-    if (task_id < 0 || task_id >= MAX_TASKS)
+    if (task_id >= MAX_TASKS)
     {
         return false;
     }
@@ -65,7 +65,7 @@ bool set_task_state(uint8_t task_id, task_state_t new_state)
 
 task_block_s *get_task(uint8_t task_id)
 {
-    if (task_id < 0 || task_id >= MAX_TASKS)
+    if (task_id >= MAX_TASKS)
     {
         return NULL;
     }

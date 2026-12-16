@@ -2,8 +2,6 @@
 #define SCHEDULER_H
 
 #include "tasks.h"
-#include "stm32h7xx_hal.h"
-#include <stdio.h>
 
 void do_task(void);
 
