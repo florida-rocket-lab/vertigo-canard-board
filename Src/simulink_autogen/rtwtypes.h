@@ -5,11 +5,11 @@
  *
  * File: rtwtypes.h
  *
- * Code generated for Simulink model 'CanardControllerTest'.
+ * Code generated for Simulink model 'CanardControllerAsync'.
  *
  * Model version                  : 1.1
  * Simulink Coder version         : 25.2 (R2025b) 28-Jul-2025
- * C/C++ source code generated on : Mon Dec 14 18:27:49 2026
+ * C/C++ source code generated on : Wed Dec 16 00:36:42 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex-M
