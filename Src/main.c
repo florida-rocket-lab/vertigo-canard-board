@@ -114,7 +114,7 @@ int main(void)
   HAL_TIM_Base_Start(&htim2);
   scheduler_init();
 
-  canard_init(0);
+  controller_service_init();
   lsm6_service_init();
 
   add_task(controller_service_task, 1000, 0);

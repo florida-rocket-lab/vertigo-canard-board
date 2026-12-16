@@ -23,13 +23,66 @@ lsm6_device_s IMU3 = {
     .CS_GPIO_Pin = IMU3_CS_Pin,
 };
 
+void controller_service_init()
+{
+    canard_init(0);
+    canard_set_test(150, 0);
+}
+
 void controller_service_task()
 {
     double canard_angle = canard_control_step(__HAL_TIM_GET_COUNTER(&htim2));
     canard_out_t *outputs;
     outputs = canard_outputs();
 
-    DEBUG_PRINTF("Canard Enabled: %lf\n", outputs->enable);
+    // DEBUG_PRINTF("Xest: %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf\n",
+    //              outputs->x_est[0],
+    //              outputs->x_est[1],
+    //              outputs->x_est[2],
+    //              outputs->x_est[3],
+    //              outputs->x_est[4],
+    //              outputs->x_est[5],
+    //              outputs->x_est[6],
+    //              outputs->x_est[7],
+    //              outputs->x_est[8],
+    //              outputs->x_est[9],
+    //              outputs->x_est[10],
+    //              outputs->x_est[11]);
+
+    // DEBUG_PRINTF("EST Log: %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf\n",
+    //              outputs->est_log[0],
+    //              outputs->est_log[1],
+    //              outputs->est_log[2],
+    //              outputs->est_log[3],
+    //              outputs->est_log[4],
+    //              outputs->est_log[5],
+    //              outputs->est_log[6],
+    //              outputs->est_log[7],
+    //              outputs->est_log[8],
+    //              outputs->est_log[9],
+    //              outputs->est_log[10],
+    //              outputs->est_log[11],
+    //              outputs->est_log[12],
+    //              outputs->est_log[13],
+    //              outputs->est_log[14],
+    //              outputs->est_log[15],
+    //              outputs->est_log[16],
+    //              outputs->est_log[17],
+    //              outputs->est_log[18],
+    //              outputs->est_log[19]);
+
+    DEBUG_PRINTF("CTRL Log: %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf, %lf\n",
+                 outputs->ctrl_log[0],
+                 outputs->ctrl_log[1],
+                 outputs->ctrl_log[2],
+                 outputs->ctrl_log[3],
+                 outputs->ctrl_log[4],
+                 outputs->ctrl_log[5],
+                 outputs->ctrl_log[6],
+                 outputs->ctrl_log[7],
+                 outputs->ctrl_log[8],
+                 outputs->ctrl_log[9]);
+    // DEBUG_PRINTF("Canard Angle: %lf\n", canard_angle);
 }
 
 void lsm6_service_init()
