@@ -118,7 +118,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
   DWT_Init();
   HAL_TIM_Base_Start(&htim2);
-  lsm6_result_t status = lsm6_init(&IMU1, &htim2);
+  lsm6_result_t status = lsm6_init(&IMU1);
   UNUSED(status);
 
   /* Infinite loop */
@@ -131,6 +131,7 @@ int main(void)
 
     /* USER CODE BEGIN 3 */
     lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_data, &gyro_data, 16, NULL);
+    UNUSED(result);
   }
 }
 /* USER CODE END 3 */

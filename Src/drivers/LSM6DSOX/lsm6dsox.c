@@ -16,6 +16,8 @@
 #define LSM6DSOX_TIMESTAMP_NOMINAL_US 25.0
 #define LSM6DSOX_FREQ_FINE_SENSITIVITY 0.0015
 
+#define LSM6_FIFO_BATCH_SIZE 2u
+
 /* Macro to check the result of a lsm6 read/write */
 #define LSM6_CHECK(CALL)               \
     do                                 \
@@ -45,7 +47,7 @@ static inline uint64_t lsm6_timestamp_to_us(uint32_t raw_data);
 static inline float lsm6_timestamp_to_ms(uint32_t raw_data);
 
 /* FUNCTION DEFINITIONS */
-lsm6_result_t lsm6_init(lsm6_device_s *device, TIM_HandleTypeDef *htim)
+lsm6_result_t lsm6_init(lsm6_device_s *device)
 {
     /* Check if any pointers used are NULL */
     if (device == NULL || device->hspi == NULL || device->CS_GPIOx == NULL)
@@ -71,11 +73,11 @@ lsm6_result_t lsm6_init(lsm6_device_s *device, TIM_HandleTypeDef *htim)
     LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL3_C, &result));
     HAL_Delay(1);
 
-    uint8_t raw_freq_fine;
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_INTERNAL_FREQ_FINE, &raw_freq_fine, 1));
-    timestamp_tick_us =
-        LSM6DSOX_TIMESTAMP_NOMINAL_US /
-        (1.0 + LSM6DSOX_FREQ_FINE_SENSITIVITY * (int8_t)raw_freq_fine);
+    // uint8_t raw_freq_fine;
+    // LSM6_CHECK(lsm6_read(device, LSM6_REG_INTERNAL_FREQ_FINE, &raw_freq_fine, 1));
+    // timestamp_tick_us =
+    //     LSM6DSOX_TIMESTAMP_NOMINAL_US /
+    //     (1.0 + LSM6DSOX_FREQ_FINE_SENSITIVITY * (int8_t)raw_freq_fine);
 
     /* Ensure that mutiple bytes can be read via SPI */
     result = LSM6_CTRL3_BDU | LSM6_CTRL3_IF_INC;
@@ -85,8 +87,12 @@ lsm6_result_t lsm6_init(lsm6_device_s *device, TIM_HandleTypeDef *htim)
     result = LSM6_CTRL4_I2C_DISABLE;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL4_C, &result));
 
-    /* Set INT1 pin to be triggered when 3 entries are inside of FIFO */
-    result = LSM6_INT1_CTRL_FIFO_TH;
+    /* Set the DATA_READY intterupts to be pulsed */
+    result = LSM6_COUNTER_BDR_REG1_DATAREADY_PULSED;
+    LSM6_CHECK(lsm6_write(device, LSM6_REG_COUNTER_BDR_REG1, &result));
+
+    /* Set INT1 pin to be triggered when XL data is ready */
+    result = LSM6_INT1_CTRL_DRDY_XL;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_INT1_CTRL, &result));
 
     /* Set FIFO watermark (threshold) to 3 entries */
@@ -97,8 +103,8 @@ lsm6_result_t lsm6_init(lsm6_device_s *device, TIM_HandleTypeDef *htim)
     result = LSM6_FIFO_CTRL3_BDR_XL_833Hz | LSM6_FIFO_CTRL3_BDR_GY_833Hz;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_FIFO_CTRL3, &result));
 
-    /* Set timestamp counter to be batched in FIFO and set FIFO mode to continuous */
-    result = LSM6_FIFO_CTRL4_DEC_TS_BATCH_1 | LSM6_FIFO_CTRL4_FIFO_MODE_CONTINUOUS;
+    /* Set FIFO mode to continuous */
+    result = LSM6_FIFO_CTRL4_FIFO_MODE_CONTINUOUS;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_FIFO_CTRL4, &result));
 
     /* Enable accelerometer and set its ODR to 833Hz and FS range to +-2g */
@@ -110,14 +116,14 @@ lsm6_result_t lsm6_init(lsm6_device_s *device, TIM_HandleTypeDef *htim)
     LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL2_G, &result));
 
     /* Enable timestamp counter */
-    result = LSM6_CTRL10_TIMESTAMP_EN;
-    LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL10_C, &result));
+    // result = LSM6_CTRL10_TIMESTAMP_EN;
+    // LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL10_C, &result));
 
     /* Record a time offset to make LSM6 generated timestamps consistent with MCU */
-    if (htim != NULL)
-    {
-        time_offset = __HAL_TIM_GET_COUNTER(htim);
-    }
+    // if (htim != NULL)
+    // {
+    //     time_offset = __HAL_TIM_GET_COUNTER(htim);
+    // }
 
     LSM6_ERROR("[INIT] Function completed successfully.\n");
 
@@ -134,6 +140,9 @@ lsm6_result_t lsm6_get_accel_data(lsm6_device_s *device, lsm6_accel_data_s *data
         return LSM6_ERROR;
     }
 
+    /* Get latest timestamp data */
+    uint32_t last_timestamp = int_data.timestamp;
+
     /* Read data from the accelerometer */
     lsm6_accel_raw_data_u accel_data = {0};
     LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_A, accel_data.bytes, 6));
@@ -144,9 +153,10 @@ lsm6_result_t lsm6_get_accel_data(lsm6_device_s *device, lsm6_accel_data_s *data
     data->accel_z = lsm6_accel_to_g(accel_data.raw_z);
 
     /* Read and store data from timestamp counter */
-    lsm6_timestamp_raw_data_u time_data = {0};
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_TIMESTAMP0, time_data.bytes, 4));
-    data->timestamp_us = lsm6_timestamp_to_us(time_data.raw_data);
+    data->timestamp_us = last_timestamp;
+    // lsm6_timestamp_raw_data_u time_data = {0};
+    // LSM6_CHECK(lsm6_read(device, LSM6_REG_TIMESTAMP0, time_data.bytes, 4));
+    // data->timestamp_us = lsm6_timestamp_to_us(time_data.raw_data);
 
     LSM6_INFO("[ACCELEROMETER DATA] Function completed successfully.\n");
 
@@ -163,6 +173,9 @@ lsm6_result_t lsm6_get_gyro_data(lsm6_device_s *device, lsm6_gyro_data_s *data)
         return LSM6_ERROR;
     }
 
+    /* Get latest timestamp data */
+    uint32_t last_timestamp = int_data.timestamp;
+
     /* Read data from the gyroscope */
     lsm6_gyro_raw_data_u gyro_data = {0};
     LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_G, gyro_data.bytes, 6));
@@ -173,9 +186,10 @@ lsm6_result_t lsm6_get_gyro_data(lsm6_device_s *device, lsm6_gyro_data_s *data)
     data->gyro_z = lsm6_gyro_to_dps(gyro_data.raw_z);
 
     /* Read and store data from timestamp counter */
-    lsm6_timestamp_raw_data_u time_data = {0};
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_TIMESTAMP0, time_data.bytes, 4));
-    data->timestamp_us = lsm6_timestamp_to_us(time_data.raw_data);
+    data->timestamp_us = last_timestamp;
+    // lsm6_timestamp_raw_data_u time_data = {0};
+    // LSM6_CHECK(lsm6_read(device, LSM6_REG_TIMESTAMP0, time_data.bytes, 4));
+    // data->timestamp_us = lsm6_timestamp_to_us(time_data.raw_data);
 
     LSM6_INFO("[GYRO DATA] Function completed successfully.\n");
 
@@ -217,8 +231,8 @@ lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel
     }
 
     /* Set data_ready to false to prepare for next interrupt. */
+    uint32_t last_timestamp = int_data.timestamp;
     int_data.data_ready = false;
-    // uint32_t last_timestamp = int_data.timestamp;
     // DEBUG_PRINTF("Time of int: %ld\n", int_data.timestamp);
 
     /* Read raw count of FIFO entries in storage */
@@ -244,27 +258,27 @@ lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel
     /* Format raw count data to something usable */
     uint16_t fifo_count = fifo_status.diff_fifo;
 
-    if (fifo_count % 3 != 0)
+    if (fifo_count % LSM6_FIFO_BATCH_SIZE != 0)
     {
-        LSM6_WARN("[FIFO DATA] FIFO count (%d) should be divisible by 3. Function expects batches of 3 entries, some data won't be read or data is currently being written to FIFO.\n", fifo_count);
+        LSM6_WARN("[FIFO DATA] FIFO count (%d) should be divisible by %d. Function expects batches of %d entries, some data won't be read or data is currently being written to FIFO.\n", fifo_count, LSM6_FIFO_BATCH_SIZE);
     }
 
     /* Read all FIFO entries */
-    uint16_t max_capacity = (buf_capacity > fifo_count / 3) ? (fifo_count / 3) * 3 : buf_capacity * 3;
+    uint16_t max_capacity = (buf_capacity > fifo_count / LSM6_FIFO_BATCH_SIZE) ? (fifo_count / LSM6_FIFO_BATCH_SIZE) * LSM6_FIFO_BATCH_SIZE : buf_capacity * LSM6_FIFO_BATCH_SIZE;
     lsm6_fifo_data_u fifo_buf[max_capacity];
     LSM6_CHECK(lsm6_read(device, LSM6_REG_FIFO_DATA_OUT_TAG, fifo_buf[0].bytes, max_capacity * 7));
 
     /* Parse FIFO entries in storage in batches of 3 entries (accelerometer, gyroscope, and timestamp data are the expected entries) */
     uint16_t batch_index = 0;
-    for (; batch_index < fifo_count / 3 && batch_index < buf_capacity; ++batch_index)
+    for (; batch_index < fifo_count / LSM6_FIFO_BATCH_SIZE && batch_index < buf_capacity; ++batch_index)
     {
         /* Variables used to verify the batch was received properly */
         uint8_t entry_flags = 0;
-        uint8_t cnt_buf[3];
+        uint8_t cnt_buf[LSM6_FIFO_BATCH_SIZE];
         UNUSED(cnt_buf); /* Stops unused warning when LSM6_DEBUG isn't defined */
 
         /* Loop through entries in the batch and convert raw data to useable data based on tag */
-        for (uint16_t entry_index = batch_index * 3; entry_index < (batch_index * 3) + 3; ++entry_index)
+        for (uint16_t entry_index = batch_index * LSM6_FIFO_BATCH_SIZE; entry_index < (batch_index * LSM6_FIFO_BATCH_SIZE) + LSM6_FIFO_BATCH_SIZE; ++entry_index)
         {
             switch (fifo_buf[entry_index].tag_id)
             {
@@ -273,12 +287,14 @@ lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel
                 accel_buf[batch_index].accel_x = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[entry_index].data[1] << 8) | fifo_buf[entry_index].data[0]));
                 accel_buf[batch_index].accel_y = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[entry_index].data[3] << 8) | fifo_buf[entry_index].data[2]));
                 accel_buf[batch_index].accel_z = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[entry_index].data[5] << 8) | fifo_buf[entry_index].data[4]));
+                accel_buf[batch_index].timestamp_us = last_timestamp;
                 break;
             case LSM6_TAG_GYRO:
                 entry_flags |= (1 << 1);
                 gyro_buf[batch_index].gyro_x = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[entry_index].data[1] << 8) | fifo_buf[entry_index].data[0]));
                 gyro_buf[batch_index].gyro_y = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[entry_index].data[3] << 8) | fifo_buf[entry_index].data[2]));
                 gyro_buf[batch_index].gyro_z = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[entry_index].data[5] << 8) | fifo_buf[entry_index].data[4]));
+                gyro_buf[batch_index].timestamp_us = last_timestamp;
                 break;
             case LSM6_TAG_TIME:
                 entry_flags |= (1 << 2);
@@ -292,19 +308,19 @@ lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel
                 break;
             }
 
-            cnt_buf[entry_index] = fifo_buf[entry_index].tag_cnt;
+            cnt_buf[entry_index % LSM6_FIFO_BATCH_SIZE] = fifo_buf[entry_index].tag_cnt;
         }
 
         /* Verify that there was no entries with repeated tags */
-        if (entry_flags != 7)
+        if (entry_flags != 3)
         {
-            LSM6_WARN("[FIFO DATA] FIFO batch had entries with the same tag: 7 != %d\n", entry_flags);
+            LSM6_WARN("[FIFO DATA] FIFO batch had entries with the same tag: 3 != %d\n", entry_flags);
         }
 
         /* Verify all entries came from the same batch */
-        if (cnt_buf[0] != cnt_buf[1] || cnt_buf[1] != cnt_buf[2])
+        if (cnt_buf[0] != cnt_buf[1])
         {
-            LSM6_WARN("[FIFO DATA] FIFO batch entries don't share the same count: %d != %d != %d\n", cnt_buf[0], cnt_buf[1], cnt_buf[2]);
+            LSM6_WARN("[FIFO DATA] FIFO batch entries don't share the same count: %d != %d != %d\n", cnt_buf[0], cnt_buf[1]);
         }
     }
 
