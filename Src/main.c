@@ -130,8 +130,20 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_data, &gyro_data, 16, NULL);
-    UNUSED(result);
+    uint32_t start = DWT->CYCCNT;
+    lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_data, &gyro_data);
+
+    uint32_t elapsed = DWT->CYCCNT - start;
+    float elapsed_us =
+        ((float)elapsed / SystemCoreClock) * 1000000.0f;
+
+    if (result == LSM6_SUCCESS)
+    {
+      // DEBUG_PRINTF("Accel: %f, Gyro: %f, Time: %lu\n", accel_data.accel_x, gyro_data.gyro_x, accel_data.timestamp_us);
+      DEBUG_PRINTF("Time us: %f\n", elapsed_us);
+    }
+
+    // UNUSED(result);
   }
 }
 /* USER CODE END 3 */

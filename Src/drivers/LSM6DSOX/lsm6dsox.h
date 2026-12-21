@@ -116,7 +116,7 @@ lsm6_result_t lsm6_get_temp_data(lsm6_device_s *device, float *data);
  * @note `accel_buf` and `gyro_buf` should be the same size. If they different sizes set `buf_capacity`
  *       to the smaller of the two sizes.
  */
-lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel_buf, lsm6_gyro_data_s *gyro_buf, uint16_t buf_capacity, uint16_t *samples_read);
+lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel_buf, lsm6_gyro_data_s *gyro_buf);
 
 void lsm6_data_ready_isr(uint32_t timestamp);
 

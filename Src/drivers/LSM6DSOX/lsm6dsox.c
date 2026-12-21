@@ -96,8 +96,8 @@ lsm6_result_t lsm6_init(lsm6_device_s *device)
     LSM6_CHECK(lsm6_write(device, LSM6_REG_INT1_CTRL, &result));
 
     /* Set FIFO watermark (threshold) to 3 entries */
-    result = LSM6_FIFO_CTRL1_WTM(3);
-    LSM6_CHECK(lsm6_write(device, LSM6_REG_FIFO_CTRL1, &result));
+    // result = LSM6_FIFO_CTRL1_WTM(3);
+    // LSM6_CHECK(lsm6_write(device, LSM6_REG_FIFO_CTRL1, &result));
 
     /* Set FIFO BDR for accelerometer and gyroscope to match its ODR */
     result = LSM6_FIFO_CTRL3_BDR_XL_833Hz | LSM6_FIFO_CTRL3_BDR_GY_833Hz;
@@ -215,7 +215,7 @@ lsm6_result_t lsm6_get_temp_data(lsm6_device_s *device, float *data)
 }
 
 // FIXME : Make sure all function exit paths set samples read
-lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel_buf, lsm6_gyro_data_s *gyro_buf, uint16_t buf_capacity, uint16_t *samples_read)
+lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel_buf, lsm6_gyro_data_s *gyro_buf)
 {
     /* Check if any pointers used are NULL */
     if (device == NULL || device->hspi == NULL || device->CS_GPIOx == NULL || accel_buf == NULL || gyro_buf == NULL)
@@ -235,104 +235,40 @@ lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel
     int_data.data_ready = false;
     // DEBUG_PRINTF("Time of int: %ld\n", int_data.timestamp);
 
-    /* Read raw count of FIFO entries in storage */
-    lsm6_fifo_status_u fifo_status = {0};
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_FIFO_STATUS1, fifo_status.bytes, 2));
+    lsm6_fifo_data_u fifo_buf[2];
 
-    /* Check if FIFO is completely full */
-    if (fifo_status.fifo_ovr_ia)
+    LSM6_CHECK(lsm6_read(device, LSM6_REG_FIFO_DATA_OUT_TAG, fifo_buf[0].bytes, 14));
+
+    if (fifo_buf[0].tag_id != LSM6_TAG_ACCEL && fifo_buf[0].tag_id != LSM6_TAG_GYRO)
     {
-        LSM6_WARN("[FIFO DATA] FIFO is completely full, old data has been discarded to make way for new data.\n");
+        LSM6_ERROR("[FIFO DATA] The first FIFO read tag is not accelerometer or gyro data.\n");
 
-        // return LSM6_ERROR; /* Uncomment if FIFO is not in continuous mode */
+        return LSM6_ERROR;
     }
 
-    /* Check if there is data in FIFO */
-    if (!fifo_status.fifo_wtm_ia)
+    for (uint8_t i = 0; i < 2; i++)
     {
-        LSM6_INFO("[FIFO DATA] FIFO doesn't have a new bach. Function returned early.\n");
-
-        return LSM6_DATA_NOT_READY;
-    }
-
-    /* Format raw count data to something usable */
-    uint16_t fifo_count = fifo_status.diff_fifo;
-
-    if (fifo_count % LSM6_FIFO_BATCH_SIZE != 0)
-    {
-        LSM6_WARN("[FIFO DATA] FIFO count (%d) should be divisible by %d. Function expects batches of %d entries, some data won't be read or data is currently being written to FIFO.\n", fifo_count, LSM6_FIFO_BATCH_SIZE);
-    }
-
-    /* Read all FIFO entries */
-    uint16_t max_capacity = (buf_capacity > fifo_count / LSM6_FIFO_BATCH_SIZE) ? (fifo_count / LSM6_FIFO_BATCH_SIZE) * LSM6_FIFO_BATCH_SIZE : buf_capacity * LSM6_FIFO_BATCH_SIZE;
-    lsm6_fifo_data_u fifo_buf[max_capacity];
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_FIFO_DATA_OUT_TAG, fifo_buf[0].bytes, max_capacity * 7));
-
-    /* Parse FIFO entries in storage in batches of 3 entries (accelerometer, gyroscope, and timestamp data are the expected entries) */
-    uint16_t batch_index = 0;
-    for (; batch_index < fifo_count / LSM6_FIFO_BATCH_SIZE && batch_index < buf_capacity; ++batch_index)
-    {
-        /* Variables used to verify the batch was received properly */
-        uint8_t entry_flags = 0;
-        uint8_t cnt_buf[LSM6_FIFO_BATCH_SIZE];
-        UNUSED(cnt_buf); /* Stops unused warning when LSM6_DEBUG isn't defined */
-
-        /* Loop through entries in the batch and convert raw data to useable data based on tag */
-        for (uint16_t entry_index = batch_index * LSM6_FIFO_BATCH_SIZE; entry_index < (batch_index * LSM6_FIFO_BATCH_SIZE) + LSM6_FIFO_BATCH_SIZE; ++entry_index)
+        switch (fifo_buf[i].tag_id)
         {
-            switch (fifo_buf[entry_index].tag_id)
-            {
-            case LSM6_TAG_ACCEL:
-                entry_flags |= (1 << 0);
-                accel_buf[batch_index].accel_x = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[entry_index].data[1] << 8) | fifo_buf[entry_index].data[0]));
-                accel_buf[batch_index].accel_y = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[entry_index].data[3] << 8) | fifo_buf[entry_index].data[2]));
-                accel_buf[batch_index].accel_z = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[entry_index].data[5] << 8) | fifo_buf[entry_index].data[4]));
-                accel_buf[batch_index].timestamp_us = last_timestamp;
-                break;
-            case LSM6_TAG_GYRO:
-                entry_flags |= (1 << 1);
-                gyro_buf[batch_index].gyro_x = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[entry_index].data[1] << 8) | fifo_buf[entry_index].data[0]));
-                gyro_buf[batch_index].gyro_y = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[entry_index].data[3] << 8) | fifo_buf[entry_index].data[2]));
-                gyro_buf[batch_index].gyro_z = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[entry_index].data[5] << 8) | fifo_buf[entry_index].data[4]));
-                gyro_buf[batch_index].timestamp_us = last_timestamp;
-                break;
-            case LSM6_TAG_TIME:
-                entry_flags |= (1 << 2);
-                uint64_t converted_timestamp = lsm6_timestamp_to_us((((uint32_t)fifo_buf[entry_index].data[3] << 24) | ((uint32_t)fifo_buf[entry_index].data[2] << 16) | ((uint32_t)fifo_buf[entry_index].data[1] << 8) | (uint32_t)fifo_buf[entry_index].data[0]));
-                accel_buf[batch_index].timestamp_us = converted_timestamp;
-                gyro_buf[batch_index].timestamp_us = converted_timestamp;
-                // DEBUG_PRINTF("Int time: %lu, Sensor time: %llu, Time Diff: %llu\n", last_timestamp, converted_timestamp, converted_timestamp - last_timestamp);
-                break;
-            default:
-                LSM6_WARN("[FIFO DATA] Read FIFO entry with a tag that doesn't have a conversion statement. Tag : %d\n", fifo_buf[entry_index].tag_id);
-                break;
-            }
+        case LSM6_TAG_ACCEL:
+            accel_buf->accel_x = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[i].data[1] << 8) | fifo_buf[i].data[0]));
+            accel_buf->accel_y = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[i].data[3] << 8) | fifo_buf[i].data[2]));
+            accel_buf->accel_z = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[i].data[5] << 8) | fifo_buf[i].data[4]));
+            accel_buf->timestamp_us = last_timestamp;
+            break;
+        case LSM6_TAG_GYRO:
+            gyro_buf->gyro_x = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[i].data[1] << 8) | fifo_buf[i].data[0]));
+            gyro_buf->gyro_y = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[i].data[3] << 8) | fifo_buf[i].data[2]));
+            gyro_buf->gyro_z = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[i].data[5] << 8) | fifo_buf[i].data[4]));
+            gyro_buf->timestamp_us = last_timestamp;
+            break;
+        default:
 
-            cnt_buf[entry_index % LSM6_FIFO_BATCH_SIZE] = fifo_buf[entry_index].tag_cnt;
-        }
-
-        /* Verify that there was no entries with repeated tags */
-        if (entry_flags != 3)
-        {
-            LSM6_WARN("[FIFO DATA] FIFO batch had entries with the same tag: 3 != %d\n", entry_flags);
-        }
-
-        /* Verify all entries came from the same batch */
-        if (cnt_buf[0] != cnt_buf[1])
-        {
-            LSM6_WARN("[FIFO DATA] FIFO batch entries don't share the same count: %d != %d != %d\n", cnt_buf[0], cnt_buf[1]);
+            break;
         }
     }
 
-    if (batch_index == buf_capacity)
-    {
-        LSM6_WARN("[FIFO DATA] FIFO hit buffer capacity, not all data from FIFO was read.\n");
-    }
-
-    if (samples_read != NULL)
-    {
-        *samples_read = batch_index;
-    }
+    LSM6_INFO("[FIFO DATA], Success\n");
 
     return LSM6_SUCCESS;
 }
