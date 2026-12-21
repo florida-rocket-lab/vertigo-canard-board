@@ -25,9 +25,6 @@
         }                              \
     } while (0)
 
-/* GLOBAL VARIABLE DECLARATIONS */
-static volatile lsm6_interrupt_data_s int_data = {0};
-
 /* STATIC FUNCTION DECLARATIONS */
 static lsm6_result_t lsm6_read(lsm6_device_s *device, lsm6_reg_t reg, uint8_t *rx_data, uint16_t size);
 static lsm6_result_t lsm6_write(lsm6_device_s *device, lsm6_reg_t reg, const uint8_t *tx_data);
@@ -105,7 +102,7 @@ lsm6_result_t lsm6_get_data(lsm6_device_s *device, lsm6_data_s *data)
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
 
-    if (!int_data.data_ready)
+    if (!device->data_ready)
     {
         __set_PRIMASK(primask);
         LSM6_INFO("[GET DATA] Sensor is not ready.\n");
@@ -114,8 +111,8 @@ lsm6_result_t lsm6_get_data(lsm6_device_s *device, lsm6_data_s *data)
     }
 
     /* Get latest timestamp data */
-    uint32_t last_timestamp = int_data.timestamp;
-    int_data.data_ready = false;
+    uint32_t last_timestamp = device->timestamp_us;
+    device->data_ready = false;
 
     __set_PRIMASK(primask);
 
@@ -140,10 +137,10 @@ lsm6_result_t lsm6_get_data(lsm6_device_s *device, lsm6_data_s *data)
     return LSM6_SUCCESS;
 }
 
-void lsm6_data_ready_isr(uint32_t timestamp)
+void lsm6_data_ready_isr(lsm6_device_s *device, uint32_t timestamp)
 {
-    int_data.timestamp = timestamp;
-    int_data.data_ready = true;
+    device->timestamp_us = timestamp;
+    device->data_ready = true;
 }
 
 static lsm6_result_t lsm6_read(lsm6_device_s *device, lsm6_reg_t reg, uint8_t *rx_data, uint16_t size)

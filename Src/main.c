@@ -25,7 +25,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "drivers/LSM6DSOX/lsm6dsox.h"
+#include "scheduler.h"
+#include "lsm6_service.h"
 #include "debug_printf.h"
 /* USER CODE END Includes */
 
@@ -47,23 +48,6 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-lsm6_device_s IMU1 = {
-    .hspi = &hspi1,
-    .CS_GPIOx = IMU1_CS_GPIO_Port,
-    .CS_GPIO_Pin = IMU1_CS_Pin,
-};
-
-lsm6_device_s IMU2 = {
-    .hspi = &hspi1,
-    .CS_GPIOx = IMU2_CS_GPIO_Port,
-    .CS_GPIO_Pin = IMU2_CS_Pin,
-};
-
-lsm6_device_s IMU3 = {
-    .hspi = &hspi1,
-    .CS_GPIOx = IMU3_CS_GPIO_Port,
-    .CS_GPIO_Pin = IMU3_CS_Pin,
-};
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -124,28 +108,20 @@ int main(void)
   MX_TIM2_Init();
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 2 */
-  HAL_TIM_Base_Start(&htim2);
-  lsm6_result_t status = lsm6_init(&IMU1);
-  UNUSED(status);
+  scheduler_init();
+  lsm6_service_init();
+  add_task(lsm6_service_run, 500, 1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  lsm6_data_s imu_data;
   while (1)
   {
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-
-    lsm6_result_t result = lsm6_get_data(&IMU1, &imu_data);
-
-    if (result == LSM6_SUCCESS)
-    {
-      DEBUG_PRINTF("Accel: %f, Gyro: %f, Time: %lu\n", imu_data.accel_x, imu_data.gyro_x, imu_data.timestamp_us);
-    }
-
-    // UNUSED(result);
+    run_scheduler();
+    // DEBUG_PRINTF("task\n");
   }
   /* USER CODE END 3 */
 }

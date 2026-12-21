@@ -2,6 +2,7 @@
 #define LSM6DSOX_H
 
 #include "stm32h7xx_hal.h"
+#include <stdbool.h>
 
 /* DEBUG MACRO */
 // #define LSM6_DEBUG /* Uncomment to enable debug print statements */
@@ -29,9 +30,15 @@ typedef struct
 
 typedef struct
 {
+    /* Hardware configuration */
     SPI_HandleTypeDef *hspi;
     GPIO_TypeDef *CS_GPIOx;
     uint16_t CS_GPIO_Pin;
+
+    /* Interrupt state */
+    volatile bool data_ready;
+    volatile uint32_t timestamp_us;
+    volatile uint32_t interrupt_count;
 } lsm6_device_s;
 
 /**
@@ -62,6 +69,6 @@ lsm6_result_t lsm6_init(lsm6_device_s *device);
  */
 lsm6_result_t lsm6_get_data(lsm6_device_s *device, lsm6_data_s *data);
 
-void lsm6_data_ready_isr(uint32_t timestamp);
+void lsm6_data_ready_isr(lsm6_device_s *device, uint32_t timestamp);
 
 #endif /* LSM6DSOX_H */

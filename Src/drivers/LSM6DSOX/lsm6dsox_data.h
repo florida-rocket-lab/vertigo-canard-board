@@ -431,11 +431,4 @@ typedef union
     uint8_t value;
 } lsm6_status_u;
 
-/* Interrupt struct */
-typedef struct
-{
-    uint8_t data_ready;
-    uint32_t timestamp;
-} lsm6_interrupt_data_s;
-
 #endif /* LSM6DSOX_DATA_H */
