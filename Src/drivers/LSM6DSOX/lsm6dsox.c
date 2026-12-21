@@ -2,22 +2,18 @@
 #include "lsm6dsox_data.h"
 #include "lsm6dsox.h"
 #include <stdbool.h>
-
+#include <string.h>
 #include "debug_printf.h"
 
 /* Useful SPI macros */
 #define SPI_READ_BIT (1 << 7)
-#define SPI_TIMEOUT_MS 10u
+#define SPI_TIMEOUT_MS 1u
 
 /* Change these to match the FSR of the accelerometer and gyro */
 #define LSM6_ACCEL_CURRENT_SENSITIVITY LSM6_ACCEL_SENSITIVITY_2G
 #define LSM6_GYRO_CURRENT_SENSITIVITY LSM6_GYRO_SENSITIVITY_250DPS
 
-#define LSM6DSOX_TIMESTAMP_NOMINAL_US 25.0
-#define LSM6DSOX_FREQ_FINE_SENSITIVITY 0.0015
-
-#define LSM6_FIFO_BATCH_SIZE 2u
-
+#define LSM6_MAX_READ_SIZE 12u
 /* Macro to check the result of a lsm6 read/write */
 #define LSM6_CHECK(CALL)               \
     do                                 \
@@ -30,9 +26,6 @@
     } while (0)
 
 /* GLOBAL VARIABLE DECLARATIONS */
-static uint32_t time_offset = 0;
-static double timestamp_tick_us = 25.0;
-
 static volatile lsm6_interrupt_data_s int_data = {0};
 
 /* STATIC FUNCTION DECLARATIONS */
@@ -42,9 +35,6 @@ static lsm6_result_t lsm6_write(lsm6_device_s *device, lsm6_reg_t reg, const uin
 /* CONVERSION FUNCTION DECLARATIONS */
 static inline float lsm6_accel_to_g(int16_t raw_data);
 static inline float lsm6_gyro_to_dps(int16_t raw_data);
-static inline float lsm6_temp_to_C(int16_t raw_data);
-static inline uint64_t lsm6_timestamp_to_us(uint32_t raw_data);
-static inline float lsm6_timestamp_to_ms(uint32_t raw_data);
 
 /* FUNCTION DEFINITIONS */
 lsm6_result_t lsm6_init(lsm6_device_s *device)
@@ -73,12 +63,6 @@ lsm6_result_t lsm6_init(lsm6_device_s *device)
     LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL3_C, &result));
     HAL_Delay(1);
 
-    // uint8_t raw_freq_fine;
-    // LSM6_CHECK(lsm6_read(device, LSM6_REG_INTERNAL_FREQ_FINE, &raw_freq_fine, 1));
-    // timestamp_tick_us =
-    //     LSM6DSOX_TIMESTAMP_NOMINAL_US /
-    //     (1.0 + LSM6DSOX_FREQ_FINE_SENSITIVITY * (int8_t)raw_freq_fine);
-
     /* Ensure that mutiple bytes can be read via SPI */
     result = LSM6_CTRL3_BDU | LSM6_CTRL3_IF_INC;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL3_C, &result));
@@ -95,18 +79,6 @@ lsm6_result_t lsm6_init(lsm6_device_s *device)
     result = LSM6_INT1_CTRL_DRDY_XL;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_INT1_CTRL, &result));
 
-    /* Set FIFO watermark (threshold) to 3 entries */
-    // result = LSM6_FIFO_CTRL1_WTM(3);
-    // LSM6_CHECK(lsm6_write(device, LSM6_REG_FIFO_CTRL1, &result));
-
-    /* Set FIFO BDR for accelerometer and gyroscope to match its ODR */
-    result = LSM6_FIFO_CTRL3_BDR_XL_833Hz | LSM6_FIFO_CTRL3_BDR_GY_833Hz;
-    LSM6_CHECK(lsm6_write(device, LSM6_REG_FIFO_CTRL3, &result));
-
-    /* Set FIFO mode to continuous */
-    result = LSM6_FIFO_CTRL4_FIFO_MODE_CONTINUOUS;
-    LSM6_CHECK(lsm6_write(device, LSM6_REG_FIFO_CTRL4, &result));
-
     /* Enable accelerometer and set its ODR to 833Hz and FS range to +-2g */
     result = LSM6_CTRL1_ODR_XL_833Hz | LSM6_CTRL1_FS_XL_2G;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL1_XL, &result));
@@ -115,182 +87,79 @@ lsm6_result_t lsm6_init(lsm6_device_s *device)
     result = LSM6_CTRL2_ODR_G_833Hz | LSM6_CTRL2_FS_G_250DPS;
     LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL2_G, &result));
 
-    /* Enable timestamp counter */
-    // result = LSM6_CTRL10_TIMESTAMP_EN;
-    // LSM6_CHECK(lsm6_write(device, LSM6_REG_CTRL10_C, &result));
-
-    /* Record a time offset to make LSM6 generated timestamps consistent with MCU */
-    // if (htim != NULL)
-    // {
-    //     time_offset = __HAL_TIM_GET_COUNTER(htim);
-    // }
-
-    LSM6_ERROR("[INIT] Function completed successfully.\n");
+    LSM6_INFO("[INIT] Function completed successfully.\n");
 
     return LSM6_SUCCESS;
 }
 
-lsm6_result_t lsm6_get_accel_data(lsm6_device_s *device, lsm6_accel_data_s *data)
+lsm6_result_t lsm6_get_data(lsm6_device_s *device, lsm6_data_s *data)
 {
     /* Check if any pointers used are NULL */
     if (device == NULL || device->hspi == NULL || device->CS_GPIOx == NULL || data == NULL)
     {
-        LSM6_ERROR("[ACCELEROMETER DATA] Data struct, device struct, or some of the device struct's contents are NULL.\n");
+        LSM6_ERROR("[GET DATA] Data struct, device struct, or some of the device struct's contents are NULL.\n");
 
         return LSM6_ERROR;
     }
 
-    /* Get latest timestamp data */
-    uint32_t last_timestamp = int_data.timestamp;
-
-    /* Read data from the accelerometer */
-    lsm6_accel_raw_data_u accel_data = {0};
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_A, accel_data.bytes, 6));
-
-    /* Store the converted valuse into the data pointer */
-    data->accel_x = lsm6_accel_to_g(accel_data.raw_x);
-    data->accel_y = lsm6_accel_to_g(accel_data.raw_y);
-    data->accel_z = lsm6_accel_to_g(accel_data.raw_z);
-
-    /* Read and store data from timestamp counter */
-    data->timestamp_us = last_timestamp;
-    // lsm6_timestamp_raw_data_u time_data = {0};
-    // LSM6_CHECK(lsm6_read(device, LSM6_REG_TIMESTAMP0, time_data.bytes, 4));
-    // data->timestamp_us = lsm6_timestamp_to_us(time_data.raw_data);
-
-    LSM6_INFO("[ACCELEROMETER DATA] Function completed successfully.\n");
-
-    return LSM6_SUCCESS;
-}
-
-lsm6_result_t lsm6_get_gyro_data(lsm6_device_s *device, lsm6_gyro_data_s *data)
-{
-    /* Check if any pointers used are NULL */
-    if (device == NULL || device->hspi == NULL || device->CS_GPIOx == NULL || data == NULL)
-    {
-        LSM6_ERROR("[GYRO DATA] Data struct, device struct, or some of the device struct's contents are NULL.\n");
-
-        return LSM6_ERROR;
-    }
-
-    /* Get latest timestamp data */
-    uint32_t last_timestamp = int_data.timestamp;
-
-    /* Read data from the gyroscope */
-    lsm6_gyro_raw_data_u gyro_data = {0};
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_G, gyro_data.bytes, 6));
-
-    /* Store the converted valuse into the data pointer */
-    data->gyro_x = lsm6_gyro_to_dps(gyro_data.raw_x);
-    data->gyro_y = lsm6_gyro_to_dps(gyro_data.raw_y);
-    data->gyro_z = lsm6_gyro_to_dps(gyro_data.raw_z);
-
-    /* Read and store data from timestamp counter */
-    data->timestamp_us = last_timestamp;
-    // lsm6_timestamp_raw_data_u time_data = {0};
-    // LSM6_CHECK(lsm6_read(device, LSM6_REG_TIMESTAMP0, time_data.bytes, 4));
-    // data->timestamp_us = lsm6_timestamp_to_us(time_data.raw_data);
-
-    LSM6_INFO("[GYRO DATA] Function completed successfully.\n");
-
-    return LSM6_SUCCESS;
-}
-
-lsm6_result_t lsm6_get_temp_data(lsm6_device_s *device, float *data)
-{
-    if (device == NULL || device->hspi == NULL || device->CS_GPIOx == NULL || data == NULL)
-    {
-        LSM6_ERROR("[TEMPERATURE DATA] Data struct, device struct, or some of the device struct's contents are NULL.\n");
-
-        return LSM6_ERROR;
-    }
-
-    lsm6_temp_raw_data_u temp_data = {0};
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_OUT_TEMP_L, temp_data.bytes, 2));
-    *data = lsm6_temp_to_C(temp_data.raw_data);
-
-    LSM6_INFO("[TEMPERATURE DATA] Function completed successfully.\n");
-
-    return LSM6_SUCCESS;
-}
-
-// FIXME : Make sure all function exit paths set samples read
-lsm6_result_t lsm6_get_fifo_data(lsm6_device_s *device, lsm6_accel_data_s *accel_buf, lsm6_gyro_data_s *gyro_buf)
-{
-    /* Check if any pointers used are NULL */
-    if (device == NULL || device->hspi == NULL || device->CS_GPIOx == NULL || accel_buf == NULL || gyro_buf == NULL)
-    {
-        LSM6_ERROR("[FIFO DATA] One or more parameters are NULL or device struct contents contains a pointer to NULL.\n");
-
-        return LSM6_ERROR;
-    }
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
 
     if (!int_data.data_ready)
     {
+        __set_PRIMASK(primask);
+        LSM6_INFO("[GET DATA] Sensor is not ready.\n");
+
         return LSM6_DATA_NOT_READY;
     }
 
-    /* Set data_ready to false to prepare for next interrupt. */
+    /* Get latest timestamp data */
     uint32_t last_timestamp = int_data.timestamp;
     int_data.data_ready = false;
-    // DEBUG_PRINTF("Time of int: %ld\n", int_data.timestamp);
 
-    lsm6_fifo_data_u fifo_buf[2];
+    __set_PRIMASK(primask);
 
-    LSM6_CHECK(lsm6_read(device, LSM6_REG_FIFO_DATA_OUT_TAG, fifo_buf[0].bytes, 14));
+    /* Read data from the gyroscope and accel */
+    lsm6_raw_data_u raw_data = {0};
+    LSM6_CHECK(lsm6_read(device, LSM6_REG_OUTX_L_G, raw_data.bytes, 12));
 
-    if (fifo_buf[0].tag_id != LSM6_TAG_ACCEL && fifo_buf[0].tag_id != LSM6_TAG_GYRO)
-    {
-        LSM6_ERROR("[FIFO DATA] The first FIFO read tag is not accelerometer or gyro data.\n");
+    /* Store the converted valuse into the data pointer */
+    data->gyro_x = lsm6_gyro_to_dps(raw_data.raw_gyro_x);
+    data->gyro_y = lsm6_gyro_to_dps(raw_data.raw_gyro_y);
+    data->gyro_z = lsm6_gyro_to_dps(raw_data.raw_gyro_z);
 
-        return LSM6_ERROR;
-    }
+    data->accel_x = lsm6_accel_to_g(raw_data.raw_accel_x);
+    data->accel_y = lsm6_accel_to_g(raw_data.raw_accel_y);
+    data->accel_z = lsm6_accel_to_g(raw_data.raw_accel_z);
 
-    for (uint8_t i = 0; i < 2; i++)
-    {
-        switch (fifo_buf[i].tag_id)
-        {
-        case LSM6_TAG_ACCEL:
-            accel_buf->accel_x = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[i].data[1] << 8) | fifo_buf[i].data[0]));
-            accel_buf->accel_y = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[i].data[3] << 8) | fifo_buf[i].data[2]));
-            accel_buf->accel_z = lsm6_accel_to_g((int16_t)(((uint16_t)fifo_buf[i].data[5] << 8) | fifo_buf[i].data[4]));
-            accel_buf->timestamp_us = last_timestamp;
-            break;
-        case LSM6_TAG_GYRO:
-            gyro_buf->gyro_x = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[i].data[1] << 8) | fifo_buf[i].data[0]));
-            gyro_buf->gyro_y = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[i].data[3] << 8) | fifo_buf[i].data[2]));
-            gyro_buf->gyro_z = lsm6_gyro_to_dps((int16_t)(((uint16_t)fifo_buf[i].data[5] << 8) | fifo_buf[i].data[4]));
-            gyro_buf->timestamp_us = last_timestamp;
-            break;
-        default:
+    /* Store data from interrupt timestamp */
+    data->timestamp_us = last_timestamp;
 
-            break;
-        }
-    }
-
-    LSM6_INFO("[FIFO DATA], Success\n");
+    LSM6_INFO("[GET DATA] Function completed successfully.\n");
 
     return LSM6_SUCCESS;
 }
 
 void lsm6_data_ready_isr(uint32_t timestamp)
 {
-    int_data.data_ready = true;
     int_data.timestamp = timestamp;
+    int_data.data_ready = true;
 }
 
 static lsm6_result_t lsm6_read(lsm6_device_s *device, lsm6_reg_t reg, uint8_t *rx_data, uint16_t size)
 {
-    uint8_t rx_buf[1 + size]; /* Holds data from LSM6 regs */
-    uint8_t tx_buf[1 + size]; /* Holds register + read bit */
+    uint8_t rx_buf[LSM6_MAX_READ_SIZE + 1u]; /* Holds data from LSM6 regs */
+    uint8_t tx_buf[LSM6_MAX_READ_SIZE + 1u]; /* Holds register + read bit */
+
+    if (size > LSM6_MAX_READ_SIZE || size == 0u)
+    {
+        return LSM6_ERROR;
+    }
 
     tx_buf[0] = SPI_READ_BIT | reg; /* Having the read bit tells the IMU that we want to only read */
 
     /* Ensure remaining tx_buf values don't cause unintended writes */
-    for (uint16_t i = 0; i < size; ++i)
-    {
-        tx_buf[1 + i] = 0;
-    }
+    memset(&tx_buf[1], 0, size);
 
     HAL_GPIO_WritePin(device->CS_GPIOx, device->CS_GPIO_Pin, GPIO_PIN_RESET);
     HAL_StatusTypeDef spi_status = HAL_SPI_TransmitReceive(device->hspi, &tx_buf[0], &rx_buf[0], 1 + size, SPI_TIMEOUT_MS);
@@ -303,10 +172,7 @@ static lsm6_result_t lsm6_read(lsm6_device_s *device, lsm6_reg_t reg, uint8_t *r
         return LSM6_SPI_FAIL;
     }
 
-    for (uint16_t i = 0; i < size; ++i)
-    {
-        rx_data[i] = rx_buf[1 + i];
-    }
+    memcpy(rx_data, &rx_buf[1], size);
 
     LSM6_INFO("[READ] Function completed successfully.\n");
 
@@ -345,19 +211,4 @@ static inline float lsm6_accel_to_g(int16_t raw_data)
 static inline float lsm6_gyro_to_dps(int16_t raw_data)
 {
     return raw_data * LSM6_GYRO_CURRENT_SENSITIVITY / 1000.f;
-}
-
-static inline float lsm6_temp_to_C(int16_t raw_data)
-{
-    return raw_data / LSM6_TEMPERATURE_SENSITIVITY + 25.f;
-}
-
-static inline uint64_t lsm6_timestamp_to_us(uint32_t raw_data)
-{
-    return (uint64_t)((double)raw_data * timestamp_tick_us) + time_offset;
-}
-
-static inline float lsm6_timestamp_to_ms(uint32_t raw_data)
-{
-    return lsm6_timestamp_to_us(raw_data) / 1000.f;
 }

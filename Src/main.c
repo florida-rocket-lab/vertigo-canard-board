@@ -92,6 +92,14 @@ int main(void)
   /* MPU Configuration--------------------------------------------------------*/
   MPU_Config();
 
+  /* Enable the CPU Cache */
+
+  /* Enable I-Cache---------------------------------------------------------*/
+  SCB_EnableICache();
+
+  /* Enable D-Cache---------------------------------------------------------*/
+  SCB_EnableDCache();
+
   /* MCU Configuration--------------------------------------------------------*/
 
   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
@@ -116,37 +124,31 @@ int main(void)
   MX_TIM2_Init();
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 2 */
-  DWT_Init();
   HAL_TIM_Base_Start(&htim2);
   lsm6_result_t status = lsm6_init(&IMU1);
   UNUSED(status);
+  /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  lsm6_accel_data_s accel_data;
-  lsm6_gyro_data_s gyro_data;
+  lsm6_data_s imu_data;
   while (1)
   {
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    uint32_t start = DWT->CYCCNT;
-    lsm6_result_t result = lsm6_get_fifo_data(&IMU1, &accel_data, &gyro_data);
 
-    uint32_t elapsed = DWT->CYCCNT - start;
-    float elapsed_us =
-        ((float)elapsed / SystemCoreClock) * 1000000.0f;
+    lsm6_result_t result = lsm6_get_data(&IMU1, &imu_data);
 
     if (result == LSM6_SUCCESS)
     {
-      // DEBUG_PRINTF("Accel: %f, Gyro: %f, Time: %lu\n", accel_data.accel_x, gyro_data.gyro_x, accel_data.timestamp_us);
-      DEBUG_PRINTF("Time us: %f\n", elapsed_us);
+      DEBUG_PRINTF("Accel: %f, Gyro: %f, Time: %lu\n", imu_data.accel_x, imu_data.gyro_x, imu_data.timestamp_us);
     }
 
     // UNUSED(result);
   }
+  /* USER CODE END 3 */
 }
-/* USER CODE END 3 */
 
 /**
  * @brief System Clock Configuration
@@ -179,11 +181,11 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
   RCC_OscInitStruct.PLL.PLLM = 5;
-  RCC_OscInitStruct.PLL.PLLN = 48;
+  RCC_OscInitStruct.PLL.PLLN = 40;
   RCC_OscInitStruct.PLL.PLLP = 2;
   RCC_OscInitStruct.PLL.PLLQ = 5;
   RCC_OscInitStruct.PLL.PLLR = 2;
-  RCC_OscInitStruct.PLL.PLLRGE = RCC_PLL1VCIRANGE_3;
+  RCC_OscInitStruct.PLL.PLLRGE = RCC_PLL1VCIRANGE_2;
   RCC_OscInitStruct.PLL.PLLVCOSEL = RCC_PLL1VCOWIDE;
   RCC_OscInitStruct.PLL.PLLFRACN = 0;
   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)

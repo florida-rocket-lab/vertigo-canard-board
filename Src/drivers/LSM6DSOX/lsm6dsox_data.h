@@ -25,71 +25,15 @@ typedef union
 {
     struct
     {
-        int16_t raw_x;
-        int16_t raw_y;
-        int16_t raw_z;
+        int16_t raw_gyro_x;
+        int16_t raw_gyro_y;
+        int16_t raw_gyro_z;
+        int16_t raw_accel_x;
+        int16_t raw_accel_y;
+        int16_t raw_accel_z;
     };
-    uint8_t bytes[6];
-} lsm6_accel_raw_data_u;
-
-typedef union
-{
-    struct
-    {
-        int16_t raw_x;
-        int16_t raw_y;
-        int16_t raw_z;
-    };
-    uint8_t bytes[6];
-} lsm6_gyro_raw_data_u;
-
-typedef union
-{
-    uint32_t raw_data;
-    uint8_t bytes[4];
-} lsm6_timestamp_raw_data_u;
-
-typedef union
-{
-    int16_t raw_data;
-    uint8_t bytes[2];
-} lsm6_temp_raw_data_u;
-
-/* FIFO DATA DEFINITIONS */
-typedef enum
-{
-    LSM6_TAG_GYRO = 0x01,
-    LSM6_TAG_ACCEL = 0x02,
-    LSM6_TAG_TEMP = 0x03,
-    LSM6_TAG_TIME = 0x04,
-} lsm6_fifo_tag_t;
-
-typedef union
-{
-    struct
-    {
-        uint8_t tag_parity : 1;
-        uint8_t tag_cnt : 2;
-        lsm6_fifo_tag_t tag_id : 5;
-        uint8_t data[6];
-    };
-    uint8_t bytes[7];
-} lsm6_fifo_data_u;
-
-typedef union
-{
-    struct
-    {
-        uint16_t diff_fifo : 10;
-        uint8_t reserved : 1;
-        uint8_t fifo_ovr_latched : 1;
-        uint8_t counter_bdr_ia : 1;
-        uint8_t fifo_full_ia : 1;
-        uint8_t fifo_ovr_ia : 1;
-        uint8_t fifo_wtm_ia : 1;
-    };
-    uint8_t bytes[2];
-} lsm6_fifo_status_u;
+    uint8_t bytes[12];
+} lsm6_raw_data_u;
 
 /* GENERAL REGISTERS */
 typedef enum
@@ -479,9 +423,10 @@ typedef union
 {
     struct
     {
-        uint8_t tda : 1;
-        uint8_t gda : 1;
         uint8_t xlda : 1;
+        uint8_t gda : 1;
+        uint8_t tda : 1;
+        uint8_t reserved : 5;
     };
     uint8_t value;
 } lsm6_status_u;
