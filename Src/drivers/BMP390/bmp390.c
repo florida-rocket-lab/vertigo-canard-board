@@ -65,7 +65,6 @@ bmp390_result_t bmp390_init()
     BMP390_CHECK(bmp390_write(BMP390_REG_INT_CTRL, &int_config.value));
 
     /* Gather pressure and temperature calibration coefficients from the sensor. */
-    bmp390_calib_data_s calib;
     BMP390_CHECK(bmp390_get_calib_data());
 
     initialized = true;
