@@ -27,7 +27,7 @@ void run_scheduler(void)
                 task->state = TASK_RUNNING;
                 task->prev_run_time += task->scheduled_run_time;
                 task->task_func();
-                // DEBUG_PRINTF("Task %d finished executing at time %ld\n", i, task->prev_run_time);
+                // DEBUG_PRINTF("Task %d finished executing at time %ld\n", i, __HAL_TIM_GET_COUNTER(&htim2));
                 task->state = TASK_READY;
             }
         }
