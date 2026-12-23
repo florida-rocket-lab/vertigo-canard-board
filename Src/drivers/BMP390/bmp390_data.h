@@ -1,6 +1,8 @@
 #ifndef BMP390_DATA_H
 #define BMP390_DATA_H
 
+#include <stdint.h>
+
 /* DEVICE MACROS */
 #define BMP390_DEVID 0x60
 
@@ -204,5 +206,14 @@ typedef struct
     uint8_t data_ready;
     uint32_t timestamp;
 } bmp_390_interrupt_data_s;
+
+/* User data struct */
+typedef struct
+
+{
+    float temp_c;
+    float pressure_pa;
+    uint32_t timestamp;
+} bmp390_data;
 
 #endif /* BMP390_DATA_H */

@@ -16,14 +16,6 @@ typedef enum
     BMP390_NOT_INITIALIZED
 } bmp390_result_t;
 
-typedef struct
-
-{
-    float temp_c;
-    float pressure_pa;
-    uint32_t timestamp;
-} bmp390_data;
-
 /**
  * @brief Initialize BMP390 to output pressure and temperature data.
  * *
