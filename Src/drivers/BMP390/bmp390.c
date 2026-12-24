@@ -1,5 +1,6 @@
 #include "bmp390.h"
 #include "bmp390_compensation.h"
+#include "bmp390_parsing.h"
 #include "spi.h"
 #include <math.h>
 
@@ -29,8 +30,6 @@ static bool initialized = false;
 /* STATIC FUNCTION DECLARATIONS */
 static bmp390_result_t bmp390_read(bmp390_reg_t reg, uint8_t *rx_data, uint8_t size);
 static bmp390_result_t bmp390_write(bmp390_reg_t reg, const uint8_t *tx_data);
-static bmp390_result_t bmp390_get_raw_data(bmp390_raw_data_s *data);
-static bmp390_result_t bmp390_get_calib_data(void);
 
 /* PUBLIC FUNCTION DEFINITIONS */
 bmp390_result_t bmp390_init()
@@ -65,7 +64,11 @@ bmp390_result_t bmp390_init()
     BMP390_CHECK(bmp390_write(BMP390_REG_INT_CTRL, &int_config.value));
 
     /* Gather pressure and temperature calibration coefficients from the sensor. */
-    BMP390_CHECK(bmp390_get_calib_data());
+    bmp390_calib_raw_u raw_data;
+    BMP390_CHECK(bmp390_read(BMP390_REG_NVM_PAR_T1_L, raw_data.bytes, 21));
+
+    /* Parse the raw calibration data */
+    bmp390_parse_calib_data(&raw_data, &calib);
 
     initialized = true;
     return BMP390_SUCCESS;
@@ -104,8 +107,12 @@ bmp390_result_t bmp390_get_data(bmp390_data *data)
     BMP390_CHECK(bmp390_read(BMP390_REG_INT_STATUS, &int_buff, 1));
 
     /* Gather the raw data from the sensor */
+    uint8_t rx_data[6];
+    BMP390_CHECK(bmp390_read(BMP390_REG_DATA_0, &rx_data[0], 6));
+
+    /* Parse the raw data into a struct */
     bmp390_raw_data_s raw_data = {0};
-    BMP390_CHECK(bmp390_get_raw_data(&raw_data));
+    bmp390_parse_raw_data(rx_data, &raw_data);
 
     /* Compensate the raw data with the calibration data */
     bmp390_compensate(&raw_data, &calib, data);
@@ -166,53 +173,6 @@ static bmp390_result_t bmp390_write(bmp390_reg_t reg, const uint8_t *tx_data)
     {
         return BMP390_SPI_FAIL;
     }
-
-    return BMP390_SUCCESS;
-}
-
-static bmp390_result_t bmp390_get_raw_data(bmp390_raw_data_s *data)
-{
-    if (data == NULL)
-    {
-        return BMP390_ERROR;
-    }
-
-    uint8_t rx_data[6];
-    BMP390_CHECK(bmp390_read(BMP390_REG_DATA_0, &rx_data[0], 6));
-
-    data->pressure = ((uint32_t)rx_data[2] << 16) | ((uint32_t)rx_data[1] << 8) | (uint32_t)rx_data[0];
-    data->temp = ((uint32_t)rx_data[5] << 16) | ((uint32_t)rx_data[4] << 8) | (uint32_t)rx_data[3];
-
-    return BMP390_SUCCESS;
-}
-
-static bmp390_result_t bmp390_get_calib_data()
-{
-    /* Check if the calibration has already been pulled from the sensor. */
-    if (calib.configured)
-    {
-        return BMP390_SUCCESS;
-    }
-
-    bmp390_calib_raw_u raw_data;
-    BMP390_CHECK(bmp390_read(BMP390_REG_NVM_PAR_T1_L, raw_data.bytes, 21));
-
-    calib.par_t1 = raw_data.par_t1 / pow(2.0, -8);
-    calib.par_t2 = raw_data.par_t2 / pow(2.0, 30);
-    calib.par_t3 = raw_data.par_t3 / pow(2.0, 48);
-
-    calib.par_p1 = (raw_data.par_p1 - pow(2.0, 14)) / pow(2.0, 20);
-    calib.par_p2 = (raw_data.par_p2 - pow(2.0, 14)) / pow(2.0, 29);
-    calib.par_p3 = raw_data.par_p3 / pow(2.0, 32);
-    calib.par_p4 = raw_data.par_p4 / pow(2.0, 37);
-    calib.par_p5 = raw_data.par_p5 / pow(2.0, -3);
-    calib.par_p6 = raw_data.par_p6 / pow(2.0, 6);
-    calib.par_p7 = raw_data.par_p7 / pow(2.0, 8);
-    calib.par_p8 = raw_data.par_p8 / pow(2.0, 15);
-    calib.par_p9 = raw_data.par_p9 / pow(2.0, 48);
-    calib.par_p10 = raw_data.par_p10 / pow(2.0, 48);
-    calib.par_p11 = raw_data.par_p11 / pow(2.0, 65);
-    calib.configured = 1;
 
     return BMP390_SUCCESS;
 }

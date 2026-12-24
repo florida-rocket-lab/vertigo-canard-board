@@ -3,5 +3,5 @@
 
 #include "bmp390_data.h"
 
-void bmp390_compensate(bmp390_raw_data_s *raw_data, bmp390_calib_data_s *calib_data, bmp390_data *data);
+void bmp390_compensate(const bmp390_raw_data_s *raw_data, const bmp390_calib_data_s *calib_data, bmp390_data *data);
 #endif /* BMP390_COMPENSATION_H */

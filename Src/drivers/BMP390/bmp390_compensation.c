@@ -1,6 +1,6 @@
 #include "bmp390_compensation.h"
 
-void bmp390_compensate(bmp390_raw_data_s *raw_data, bmp390_calib_data_s *calib_data, bmp390_data *data)
+void bmp390_compensate(const bmp390_raw_data_s *raw_data, const bmp390_calib_data_s *calib_data, bmp390_data *data)
 {
     float raw_temp = raw_data->temp;
     float raw_pressure = raw_data->pressure;
