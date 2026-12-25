@@ -23,7 +23,7 @@ void bmp390_parse_calib_data(const bmp390_calib_raw_u *raw_data, bmp390_calib_da
     calib->par_p11 = raw_data->par_p11 * 0x1p-65f;
 }
 
-void bmp390_parse_raw_data(const uint8_t raw[6], bmp390_raw_data_s *data)
+void bmp390_parse_raw_data(const uint8_t raw[14], bmp390_raw_data_s *data)
 {
     data->pressure = read_u24_le(&raw[0]);
     data->temp = read_u24_le(&raw[3]);

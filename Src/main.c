@@ -118,7 +118,6 @@ int main(void)
   scheduler_init();
   bmp390_service_init();
   add_task(bmp390_service_run, 200, 0);
-  DWT_Init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -195,20 +194,6 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
-void DWT_Init(void)
-{
-  // Enable the trace unit
-  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
-
-  // Unlock DWT on Cortex-M7 implementations with a lock
-  DWT->LAR = 0xC5ACCE55;
-
-  // Reset cycle counter
-  DWT->CYCCNT = 0;
-
-  // Enable cycle counter
-  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
-}
 /* USER CODE END 4 */
 
 /* MPU Configuration */

@@ -2,6 +2,7 @@
 #include "bmp390_spi.h"
 #include "bmp390_compensation.h"
 #include "bmp390_parsing.h"
+#include "debug_printf.h"
 
 #include <stdbool.h>
 #include "stm32h7xx_hal.h"
@@ -15,6 +16,12 @@
             return status;               \
         }                                \
     } while (0)
+
+typedef enum
+{
+    BMP390_MEAS_IDLE,
+    BMP390_MEAS_READ_DATA
+} bmp390_measurement_state_t;
 
 /* STATIC VARIABLE DECLARATIONS */
 static volatile bmp_390_interrupt_data_s int_data = {false, 0};
@@ -92,13 +99,10 @@ bmp390_result_t bmp390_get_data(bmp390_data *data)
 
     __set_PRIMASK(primask);
 
-    /* Read int status register to clear the interrupt. */
-    uint8_t int_buff;
-    BMP390_CHECK(bmp390_read(BMP390_REG_INT_STATUS, &int_buff, 1));
+    /* Gather the raw data from the sensor and clear the interrupt*/
+    uint8_t rx_data[14];
 
-    /* Gather the raw data from the sensor */
-    uint8_t rx_data[6];
-    BMP390_CHECK(bmp390_read(BMP390_REG_DATA_0, &rx_data[0], 6));
+    BMP390_CHECK(bmp390_read(BMP390_REG_DATA_0, &rx_data[0], sizeof(rx_data)));
 
     /* Parse the raw data into a struct */
     bmp390_raw_data_s raw_data = {0};

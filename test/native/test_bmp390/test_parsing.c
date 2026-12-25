@@ -5,7 +5,7 @@
 
 void test_raw_data_byte_order(void)
 {
-    const uint8_t raw[6] = {
+    const uint8_t raw[14] = {
         0x12, 0x34, 0x56, // Pressure
         0x78, 0x9A, 0xBC  // Temperature
     };
@@ -25,7 +25,7 @@ void test_raw_data_byte_order(void)
 
 void test_raw_data_zero(void)
 {
-    const uint8_t raw[6] = {0};
+    const uint8_t raw[14] = {0};
 
     bmp390_raw_data_s output = {
         .pressure = UINT32_MAX,
@@ -39,7 +39,7 @@ void test_raw_data_zero(void)
 
 void test_raw_data_maximum(void)
 {
-    const uint8_t raw[6] = {
+    const uint8_t raw[14] = {
         0xFF, 0xFF, 0xFF,
         0xFF, 0xFF, 0xFF};
 
@@ -58,7 +58,7 @@ void test_raw_data_maximum(void)
 
 void test_raw_data_unsigned(void)
 {
-    const uint8_t raw[6] = {
+    const uint8_t raw[14] = {
         0x00, 0x00, 0x80,
         0xFF, 0xFF, 0x7F};
 

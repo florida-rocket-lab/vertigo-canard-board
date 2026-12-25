@@ -3,6 +3,7 @@
 
 #include "hardware_test.h"
 #include "test_spi.h"
+#include "test_performance.h"
 
 void setUp(void)
 {
@@ -22,6 +23,9 @@ void hardware_test_run(void)
     RUN_TEST(test_spi_invalid_read_size);
     RUN_TEST(test_spi_repeated_reads);
     RUN_TEST(test_spi_write_register);
+
+    RUN_TEST(test_performance_read);
+    RUN_TEST(test_performance_spi_read);
 
     UNITY_END();
 }

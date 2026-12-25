@@ -1,4 +1,6 @@
 #include "bmp390.h"
+#include "bmp390_spi.h"
+#include "spi.h"
 #include "gpio.h"
 #include "tim.h"
 

@@ -2,6 +2,7 @@
 #define BMP390_DATA_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 /* Driver result enum */
 typedef enum
@@ -213,7 +214,7 @@ typedef struct
 /* Interrupt struct */
 typedef struct
 {
-    uint8_t data_ready;
+    bool data_ready;
     uint32_t timestamp;
 } bmp_390_interrupt_data_s;
 

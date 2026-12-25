@@ -1,6 +1,8 @@
 #include "bmp390_spi.h"
 #include "spi.h"
 #include "delay_us.h"
+#include <string.h>
+#include "debug_printf.h"
 
 /* MACROS */
 #define SPI_PERIPHERAL hspi1
@@ -38,10 +40,7 @@ bmp390_result_t bmp390_read(bmp390_reg_t reg, uint8_t *rx_data, uint8_t size)
         return BMP390_SPI_FAIL;
     }
 
-    for (uint8_t i = 0; i < size; ++i)
-    {
-        rx_data[i] = rx_buf[2 + i]; /* First two bytes from rx_buf are garbage data */
-    }
+    memcpy(rx_data, &rx_buf[2], size);
 
     return BMP390_SUCCESS;
 }
