@@ -1,4 +1,4 @@
-#include "BMP390/bmp390.h"
+#include "bmp390.h"
 #include "gpio.h"
 #include "tim.h"
 

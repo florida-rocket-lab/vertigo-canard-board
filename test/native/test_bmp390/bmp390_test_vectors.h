@@ -10,6 +10,13 @@ typedef struct
 } bmp390_test_vector_s;
 
 // Comes from https://source.dot.net/#Bmp3xx.Tests/Bmp3xxCalibrationDataTests.cs,5c0f2f4d87e9124d
+static const bmp390_calib_raw_u raw_calibration = {
+    .bytes = {0x4B, 0x6B, 0x03, 0x4C, 0xF9,
+              0x15, 0x1E, 0x68, 0x17, 0x06,
+              0x01, 0x21, 0x48, 0x0D, 0x5A,
+              0x03, 0xFA, 0x53, 0x10, 0x08,
+              0xF5}};
+
 static const bmp390_calib_data_s calibration = {
     .par_t1 = 7031552.0f,
     .par_t2 = 1.81226059794e-05f,

@@ -3,6 +3,17 @@
 
 #include <stdint.h>
 
+/* Driver result enum */
+typedef enum
+{
+    BMP390_SUCCESS,
+    BMP390_ERROR,
+    BMP390_SPI_FAIL,
+    BMP390_WRONG_DEVICE,
+    BMP390_DATA_NOT_READY,
+    BMP390_NOT_INITIALIZED
+} bmp390_result_t;
+
 /* DEVICE MACROS */
 #define BMP390_DEVID 0x60
 
@@ -190,7 +201,6 @@ typedef struct
     float par_p9;
     float par_p10;
     float par_p11;
-    uint8_t configured : 1;
 } bmp390_calib_data_s;
 
 /* Raw data struct */

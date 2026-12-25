@@ -1,6 +1,7 @@
 #include <unity.h>
 #include "test_parsing.h"
 #include "bmp390_parsing.h"
+#include "bmp390_test_vectors.h"
 
 void test_raw_data_byte_order(void)
 {
@@ -74,70 +75,60 @@ void test_raw_data_unsigned(void)
         output.temp);
 }
 
-static const bmp390_calib_raw_u raw_calibration = {
-    .bytes = {0x4B, 0x6B, 0x03, 0x4C, 0xF9,
-              0x15, 0x1E, 0x68, 0x17, 0x06,
-              0x01, 0x21, 0x48, 0x0D, 0x5A,
-              0x03, 0xFA, 0x53, 0x10, 0x08,
-              0xF5}};
-
 void test_calibration_temperature_coefficients(void)
 {
-    bmp390_calib_data_s cal = {0};
+    bmp390_calib_data_s test_calibration = {0};
 
-    bmp390_parse_calib_data(&raw_calibration, &cal);
-
-    TEST_ASSERT_EQUAL_FLOAT(
-        27467.0f * 0x1p8f,
-        cal.par_t1);
+    bmp390_parse_calib_data(&raw_calibration, &test_calibration);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        19459.0f * 0x1p-30f,
-        cal.par_t2);
+        calibration.par_t1, test_calibration.par_t1);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        -7.0f * 0x1p-48f,
-        cal.par_t3);
+        calibration.par_t2, test_calibration.par_t2);
+
+    TEST_ASSERT_EQUAL_FLOAT(
+        calibration.par_t3, test_calibration.par_t3);
 }
 
 void test_calibration_pressure_coefficients(void)
 {
-    bmp390_calib_data_s cal = {0};
+    bmp390_calib_data_s test_calibration = {0};
 
-    bmp390_parse_calib_data(&raw_calibration, &cal);
-
-    TEST_ASSERT_EQUAL_FLOAT(
-        -8683.0f * 0x1p-20f, cal.par_p1);
+    bmp390_parse_calib_data(&raw_calibration, &test_calibration);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        -10392.0f * 0x1p-29f, cal.par_p2);
+        calibration.par_p1, test_calibration.par_p1);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        6.0f * 0x1p-32f, cal.par_p3);
+        calibration.par_p2, test_calibration.par_p2);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        1.0f * 0x1p-37f, cal.par_p4);
+        calibration.par_p3, test_calibration.par_p3);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        18465.0f * 0x1p3f, cal.par_p5);
+        calibration.par_p4, test_calibration.par_p4);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        23053.0f * 0x1p-6f, cal.par_p6);
+        calibration.par_p5, test_calibration.par_p5);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        3.0f * 0x1p-8f, cal.par_p7);
+        calibration.par_p6, test_calibration.par_p6);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        -6.0f * 0x1p-15f, cal.par_p8);
+        calibration.par_p7, test_calibration.par_p7);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        4179.0f * 0x1p-48f, cal.par_p9);
+        calibration.par_p8, test_calibration.par_p8);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        8.0f * 0x1p-48f, cal.par_p10);
+        calibration.par_p9, test_calibration.par_p9);
 
     TEST_ASSERT_EQUAL_FLOAT(
-        -11.0f * 0x1p-65f, cal.par_p11);
+        calibration.par_p10, test_calibration.par_p10);
+
+    TEST_ASSERT_EQUAL_FLOAT(
+        calibration.par_p11, test_calibration.par_p11);
 }
 
 void test_calibration_configured(void)

@@ -1,20 +1,9 @@
 #ifndef BMP390_H
 #define BMP390_H
 
-#include "stm32h7xx_hal.h"
 #include "bmp390_data.h"
-#include <stdbool.h>
 
 /* ENUMS AND STRUCT DEFINITIONS */
-typedef enum
-{
-    BMP390_SUCCESS,
-    BMP390_ERROR,
-    BMP390_SPI_FAIL,
-    BMP390_WRONG_DEVICE,
-    BMP390_DATA_NOT_READY,
-    BMP390_NOT_INITIALIZED
-} bmp390_result_t;
 
 /**
  * @brief Initialize BMP390 to output pressure and temperature data.

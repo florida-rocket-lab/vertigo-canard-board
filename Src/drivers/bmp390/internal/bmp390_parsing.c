@@ -1,9 +1,6 @@
 #include "bmp390_parsing.h"
 
-static uint32_t read_u24_le(const uint8_t *data)
-{
-    return (uint32_t)data[0] | ((uint32_t)data[1] << 8) | ((uint32_t)data[2] << 16);
-}
+static uint32_t read_u24_le(const uint8_t *data);
 
 void bmp390_parse_calib_data(const bmp390_calib_raw_u *raw_data, bmp390_calib_data_s *calib)
 {
@@ -24,12 +21,15 @@ void bmp390_parse_calib_data(const bmp390_calib_raw_u *raw_data, bmp390_calib_da
     calib->par_p9 = raw_data->par_p9 * 0x1p-48f;
     calib->par_p10 = raw_data->par_p10 * 0x1p-48f;
     calib->par_p11 = raw_data->par_p11 * 0x1p-65f;
-
-    calib->configured = 1;
 }
 
 void bmp390_parse_raw_data(const uint8_t raw[6], bmp390_raw_data_s *data)
 {
     data->pressure = read_u24_le(&raw[0]);
     data->temp = read_u24_le(&raw[3]);
+}
+
+static uint32_t read_u24_le(const uint8_t *data)
+{
+    return (uint32_t)data[0] | ((uint32_t)data[1] << 8) | ((uint32_t)data[2] << 16);
 }
