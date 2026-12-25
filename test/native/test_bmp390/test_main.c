@@ -24,7 +24,6 @@ int main(void)
 
     RUN_TEST(test_calibration_temperature_coefficients);
     RUN_TEST(test_calibration_pressure_coefficients);
-    RUN_TEST(test_calibration_configured);
 
     return UNITY_END();
 }

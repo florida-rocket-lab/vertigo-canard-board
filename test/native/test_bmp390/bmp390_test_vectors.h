@@ -31,8 +31,7 @@ static const bmp390_calib_data_s calibration = {
     .par_p8 = -0.00018310546875f,
     .par_p9 = 1.48467904637e-11f,
     .par_p10 = 2.84217094304e-14f,
-    .par_p11 = -2.98155597434e-19f,
-    .configured = 1};
+    .par_p11 = -2.98155597434e-19f};
 
 static const bmp390_test_vector_s test_vectors[] = {
     {.raw = {.temp = 8201728, .pressure = 6258176},

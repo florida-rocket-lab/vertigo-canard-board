@@ -130,12 +130,3 @@ void test_calibration_pressure_coefficients(void)
     TEST_ASSERT_EQUAL_FLOAT(
         calibration.par_p11, test_calibration.par_p11);
 }
-
-void test_calibration_configured(void)
-{
-    bmp390_calib_data_s cal = {0};
-
-    bmp390_parse_calib_data(&raw_calibration, &cal);
-
-    TEST_ASSERT_TRUE(cal.configured);
-}

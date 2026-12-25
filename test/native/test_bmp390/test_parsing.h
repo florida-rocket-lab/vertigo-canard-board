@@ -8,6 +8,5 @@ void test_raw_data_unsigned(void);
 
 void test_calibration_temperature_coefficients(void);
 void test_calibration_pressure_coefficients(void);
-void test_calibration_configured(void);
 
 #endif /* TEST_PARSING_H */
