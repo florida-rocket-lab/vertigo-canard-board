@@ -10,7 +10,6 @@ void do_task(void)
 void scheduler_init()
 {
     init_tasks();
-    HAL_TIM_Base_Start(&htim2);
 }
 
 void run_scheduler(void)

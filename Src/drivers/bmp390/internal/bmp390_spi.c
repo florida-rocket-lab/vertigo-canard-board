@@ -1,10 +1,19 @@
 #include "bmp390_spi.h"
 #include "spi.h"
+#include "delay_us.h"
 
 /* MACROS */
 #define SPI_PERIPHERAL hspi1
 #define SPI_READ_BIT (1 << 7)
-#define SPI_TIMEOUT_MS 1u
+
+/*
+ * A 1 ms HAL timeout can expire prematurely when a
+ * transaction crosses a HAL tick boundary.
+ *
+ * A 2 ms timeout passed 100,000 consecutive read tests
+ * without failures.
+ */
+#define SPI_TIMEOUT_MS 2u
 
 #define BMP390_MAX_READ_SIZE 21u
 

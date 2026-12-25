@@ -6,21 +6,21 @@ int _write(int file, char *ptr, int len)
 {
     (void)file;
 
-    if (len <= 0)
-        return 0;
+    uint32_t start = HAL_GetTick();
+    uint8_t status;
 
-    if (len > UINT16_MAX)
-        return -1;
-
-    uint8_t result = CDC_Transmit_FS((uint8_t *)ptr,
-                                     (uint16_t)len);
-
-    if (result == USBD_OK)
+    do
     {
-        return len;
-    }
+        status = CDC_Transmit_FS((uint8_t *)ptr, len);
 
-    return -1;
+        if (HAL_GetTick() - start >= 100)
+        {
+            return -1;
+        }
+
+    } while (status == USBD_BUSY);
+
+    return (status == USBD_OK) ? len : -1;
 }
 
 #endif
