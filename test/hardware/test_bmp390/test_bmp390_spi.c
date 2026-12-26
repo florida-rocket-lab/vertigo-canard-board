@@ -1,9 +1,10 @@
 #include <unity.h>
-#include "test_spi.h"
+#include "test_bmp390_spi.h"
+#include "bmp390.h"
 #include "bmp390_spi.h"
 #include "test_utils.h"
 
-void test_spi_read_chip_id(void)
+void test_bmp390_spi_read_chip_id(void)
 {
     uint8_t chip_id = 0;
 
@@ -14,7 +15,7 @@ void test_spi_read_chip_id(void)
     TEST_ASSERT_EQUAL_HEX8(0x60, chip_id);
 }
 
-void test_spi_read_multiple_bytes(void)
+void test_bmp390_spi_read_multiple_bytes(void)
 {
     uint8_t burst_data[21] = {0};
     uint8_t individual_data[21] = {0};
@@ -40,7 +41,7 @@ void test_spi_read_multiple_bytes(void)
         21);
 }
 
-void test_spi_invalid_read_size(void)
+void test_bmp390_spi_invalid_read_size(void)
 {
     uint8_t rx_data[22] = {0};
 
@@ -49,7 +50,7 @@ void test_spi_invalid_read_size(void)
         bmp390_read(0x31, rx_data, 22));
 }
 
-void test_spi_repeated_reads(void)
+void test_bmp390_spi_repeated_reads(void)
 {
     uint8_t chip_id;
 
@@ -63,22 +64,23 @@ void test_spi_repeated_reads(void)
     }
 }
 
-void test_spi_write_register(void)
+void test_bmp390_spi_write_register(void)
 {
-    bmp390_pwr_ctrl_u pwr_config = {0};
-    pwr_config.press_en = 1;
-    pwr_config.temp_en = 1;
-    pwr_config.mode = BMP390_NORMAL_MODE;
+    uint8_t write_data = BMP390_PWR_CTRL_PRESS_EN | BMP390_PWR_CTRL_TEMP_EN | BMP390_PWR_CTRL_NORMAL_MODE;
 
     TEST_ASSERT_EQUAL(
         BMP390_SUCCESS,
-        bmp390_write(BMP390_REG_PWR_CTRL, &pwr_config.value));
+        bmp390_write(BMP390_REG_PWR_CTRL, &write_data));
 
-    uint8_t data;
+    uint8_t read_data;
 
     TEST_ASSERT_EQUAL(
         BMP390_SUCCESS,
-        bmp390_read(BMP390_REG_PWR_CTRL, &data, 1));
+        bmp390_read(BMP390_REG_PWR_CTRL, &read_data, 1));
 
-    TEST_ASSERT_EQUAL_HEX8(pwr_config.value, data);
+    TEST_ASSERT_EQUAL_HEX8(write_data, read_data);
+
+    TEST_ASSERT_EQUAL(
+        BMP390_SUCCESS,
+        bmp390_reset());
 }

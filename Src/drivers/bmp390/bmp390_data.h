@@ -99,63 +99,65 @@ typedef enum
 
 } bmp390_reg_t;
 
-/* Configuration helper structs */
-typedef union
-{
-    struct
-    {
-        uint8_t press_en : 1;
-        uint8_t temp_en : 1;
-        uint8_t reserved : 2;
-        uint8_t mode : 2;
-    };
-    uint8_t value;
-} bmp390_pwr_ctrl_u;
+/* Configuration helper macros */
+#define BMP390_STATUS_CMD_RDY (1u << 4)
+#define BMP390_STATUS_DRDY_PRESS (1u << 5)
+#define BMP390_STATUS_DRDY_TEMP (1u << 6)
 
-typedef enum
-{
-    BMP390_SLEEP_MODE,
-    BMP390_FORCED_MODE,
-    BMP390_NORMAL_MODE = 3
-} bmp390_pwr_ctrl_mode_t;
+#define BMP390_PWR_CTRL_PRESS_EN (1u << 0)
+#define BMP390_PWR_CTRL_TEMP_EN (1u << 1)
+#define BMP390_PWR_CTRL_SLEEP_MODE (0u << 4)
+#define BMP390_PWR_CTRL_FORCED_MODE (1u << 4)
+#define BMP390_PWR_CTRL_NORMAL_MODE (3u << 4)
 
-typedef union
-{
-    struct
-    {
-        uint8_t int_od : 1;
-        uint8_t int_level : 1;
-        uint8_t int_latch : 1;
-        uint8_t fwtm_en : 1;
-        uint8_t ffull_en : 1;
-        uint8_t int_ds : 1;
-        uint8_t drdy_en : 1;
-    };
-    uint8_t value;
-} bmp390_int_ctrl_u;
+#define BMP390_INT_CTRL_OD (1u << 0)
+#define BMP390_INT_CTRL_LEVEL (1u << 1)
+#define BMP390_INT_CTRL_LATCH (1u << 2)
+#define BMP390_INT_CTRL_FWTM_EN (1u << 3)
+#define BMP390_INT_CTRL_FFULL_EN (1u << 4)
+#define BMP390_INT_CTRL_INT_DS (1u << 5)
+#define BMP390_INT_CTRL_DRDY_EN (1u << 6)
 
-typedef union
-{
-    struct
-    {
-        uint8_t fifo_mode : 1;
-        uint8_t fifo_stop_on_full : 1;
-        uint8_t fifo_time_en : 1;
-        uint8_t fifo_press_en : 1;
-        uint8_t fifo_temp_en : 1;
-    };
-    uint8_t value;
-} bmp390_fifo_config_1_u;
+#define BMP390_OSR_PRESS_X1 (0u << 0)
+#define BMP390_OSR_PRESS_X2 (1u << 0)
+#define BMP390_OSR_PRESS_X4 (2u << 0)
+#define BMP390_OSR_PRESS_X8 (3u << 0)
+#define BMP390_OSR_PRESS_X16 (4u << 0)
+#define BMP390_OSR_PRESS_X32 (5u << 0)
+#define BMP390_OSR_TEMP_X1 (0u << 3)
+#define BMP390_OSR_TEMP_X2 (1u << 3)
+#define BMP390_OSR_TEMP_X4 (2u << 3)
+#define BMP390_OSR_TEMP_X8 (3u << 3)
+#define BMP390_OSR_TEMP_X16 (4u << 3)
+#define BMP390_OSR_TEMP_X32 (5u << 3)
 
-typedef union
-{
-    struct
-    {
-        uint8_t fifo_subsampling : 3;
-        uint8_t data_select : 2;
-    };
-    uint8_t value;
-} bmp390_fifo_config_2_u;
+#define BMP390_ODR_200Hz (0u << 0)
+#define BMP390_ODR_100Hz (1u << 0)
+#define BMP390_ODR_50Hz (2u << 0)
+#define BMP390_ODR_25Hz (3u << 0)
+#define BMP390_ODR_12Hz5 (4u << 0)
+#define BMP390_ODR_6Hz25 (5u << 0)
+#define BMP390_ODR_3Hz1 (6u << 0)
+#define BMP390_ODR_1Hz5 (7u << 0)
+#define BMP390_ODR_0Hz78 (8u << 0)
+#define BMP390_ODR_0Hz39 (9u << 0)
+#define BMP390_ODR_0Hz2 (10u << 0)
+#define BMP390_ODR_0Hz1 (11u << 0)
+#define BMP390_ODR_0Hz05 (12u << 0)
+#define BMP390_ODR_0Hz02 (13u << 0)
+#define BMP390_ODR_0Hz01 (14u << 0)
+#define BMP390_ODR_0Hz006 (15u << 0)
+#define BMP390_ODR_0Hz003 (16u << 0)
+#define BMP390_ODR_0Hz0015 (17u << 0)
+
+#define BMP390_CONFIG_IIR_FILTER_OFF (0u << 1)
+#define BMP390_CONFIG_IIR_FILTER_1 (1u << 1)
+#define BMP390_CONFIG_IIR_FILTER_3 (2u << 1)
+#define BMP390_CONFIG_IIR_FILTER_7 (3u << 1)
+#define BMP390_CONFIG_IIR_FILTER_15 (4u << 1)
+#define BMP390_CONFIG_IIR_FILTER_31 (5u << 1)
+#define BMP390_CONFIG_IIR_FILTER_63 (6u << 1)
+#define BMP390_CONFIG_IIR_FILTER_127 (7u << 1)
 
 typedef enum
 {
@@ -216,7 +218,7 @@ typedef struct
 {
     bool data_ready;
     uint32_t timestamp;
-} bmp_390_interrupt_data_s;
+} bmp390_interrupt_data_s;
 
 /* User data struct */
 typedef struct

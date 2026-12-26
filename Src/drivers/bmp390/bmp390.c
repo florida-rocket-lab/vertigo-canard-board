@@ -2,7 +2,6 @@
 #include "bmp390_spi.h"
 #include "bmp390_compensation.h"
 #include "bmp390_parsing.h"
-#include "debug_printf.h"
 
 #include <stdbool.h>
 #include "stm32h7xx_hal.h"
@@ -24,13 +23,56 @@ typedef enum
 } bmp390_measurement_state_t;
 
 /* STATIC VARIABLE DECLARATIONS */
-static volatile bmp_390_interrupt_data_s int_data = {false, 0};
+static volatile bmp390_interrupt_data_s int_data = {false, 0};
 static bmp390_calib_data_s calib = {0};
 static bool initialized = false;
 
+/* STATIC FUNCTION DECLARATIONS */
+static bmp390_result_t bmp390_write_verify(bmp390_reg_t reg, const uint8_t *tx_data);
+
 /* PUBLIC FUNCTION DEFINITIONS */
-bmp390_result_t bmp390_init()
+bmp390_result_t bmp390_init(void)
 {
+    BMP390_CHECK(bmp390_reset());
+
+    uint8_t data;
+
+    /* Set the oversampling rate for both temp and press to 1x */
+    data = BMP390_OSR_PRESS_X1 | BMP390_OSR_TEMP_X1;
+    BMP390_CHECK(bmp390_write_verify(BMP390_REG_OSR, &data));
+
+    /* Set the output data rate to 200 Hz */
+    data = BMP390_ODR_200Hz;
+    BMP390_CHECK(bmp390_write_verify(BMP390_REG_ODR, &data));
+
+    /* Set the IIR filter to off */
+    data = BMP390_CONFIG_IIR_FILTER_OFF;
+    BMP390_CHECK(bmp390_write_verify(BMP390_REG_CONFIG, &data));
+
+    /* Configure the interrupt */
+    data = BMP390_INT_CTRL_LEVEL | BMP390_INT_CTRL_LATCH | BMP390_INT_CTRL_DRDY_EN;
+    BMP390_CHECK(bmp390_write_verify(BMP390_REG_INT_CTRL, &data));
+
+    /* Gather pressure and temperature calibration coefficients from the sensor. */
+    bmp390_calib_raw_u raw_data;
+    BMP390_CHECK(bmp390_read(BMP390_REG_NVM_PAR_T1_L, raw_data.bytes, sizeof(raw_data.bytes)));
+
+    /* Parse the raw calibration data */
+    bmp390_parse_calib_data(&raw_data, &calib);
+
+    /* Enable pressure and temp sensor and set power mode to normal */
+    data = BMP390_PWR_CTRL_PRESS_EN | BMP390_PWR_CTRL_TEMP_EN | BMP390_PWR_CTRL_NORMAL_MODE;
+    BMP390_CHECK(bmp390_write_verify(BMP390_REG_PWR_CTRL, &data));
+
+    initialized = true;
+    return BMP390_SUCCESS;
+}
+
+bmp390_result_t bmp390_reset(void)
+{
+    /* Set the initialized flag to false in case of a repeated call*/
+    initialized = false;
+
     /* Read CHIP_ID and store it in `data` */
     uint8_t data;
     BMP390_CHECK(bmp390_read(BMP390_REG_CHIP_ID, &data, 1));
@@ -44,30 +86,33 @@ bmp390_result_t bmp390_init()
     /* Perform a software reset and wait 5ms */
     data = BMP390_SOFTRESET;
     BMP390_CHECK(bmp390_write(BMP390_REG_CMD, &data));
-    HAL_Delay(5);
 
-    /* Enable pressure and temp sensor and set power mode to normal */
-    bmp390_pwr_ctrl_u pwr_config = {0};
-    pwr_config.press_en = 1;
-    pwr_config.temp_en = 1;
-    pwr_config.mode = BMP390_NORMAL_MODE;
-    BMP390_CHECK(bmp390_write(BMP390_REG_PWR_CTRL, &pwr_config.value));
+    uint32_t start_time = HAL_GetTick();
 
-    /* Configure the interrupt */
-    bmp390_int_ctrl_u int_config = {0};
-    int_config.int_level = 1;
-    int_config.int_latch = 1;
-    int_config.drdy_en = 1;
-    BMP390_CHECK(bmp390_write(BMP390_REG_INT_CTRL, &int_config.value));
+    while (1)
+    {
+        HAL_Delay(5);
+        BMP390_CHECK(bmp390_read(BMP390_REG_STATUS, &data, 1));
+        if ((data & BMP390_STATUS_CMD_RDY) != 0)
+        {
+            break;
+        }
 
-    /* Gather pressure and temperature calibration coefficients from the sensor. */
-    bmp390_calib_raw_u raw_data;
-    BMP390_CHECK(bmp390_read(BMP390_REG_NVM_PAR_T1_L, raw_data.bytes, 21));
+        if ((HAL_GetTick() - start_time) > 1000)
+        {
+            return BMP390_ERROR;
+        }
+    }
 
-    /* Parse the raw calibration data */
-    bmp390_parse_calib_data(&raw_data, &calib);
+    /* Reset the interrupt flags without any interrupts present */
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
 
-    initialized = true;
+    int_data.data_ready = false;
+    int_data.timestamp = 0u;
+
+    __set_PRIMASK(primask);
+
     return BMP390_SUCCESS;
 }
 
@@ -101,8 +146,27 @@ bmp390_result_t bmp390_get_data(bmp390_data *data)
 
     /* Gather the raw data from the sensor and clear the interrupt*/
     uint8_t rx_data[14];
+    bmp390_result_t status = bmp390_read(
+        BMP390_REG_DATA_0,
+        rx_data,
+        sizeof(rx_data));
 
-    BMP390_CHECK(bmp390_read(BMP390_REG_DATA_0, &rx_data[0], sizeof(rx_data)));
+    /* If SPI read fails, set data_ready to true so a subsequent get_data call can try again without waiting for another int. */
+    if (status != BMP390_SUCCESS)
+    {
+        primask = __get_PRIMASK();
+        __disable_irq();
+
+        if (!int_data.data_ready)
+        {
+            int_data.timestamp = timestamp;
+            int_data.data_ready = true;
+        }
+
+        __set_PRIMASK(primask);
+
+        return status;
+    }
 
     /* Parse the raw data into a struct */
     bmp390_raw_data_s raw_data = {0};
@@ -120,4 +184,19 @@ void bmp390_data_ready_isr(uint32_t timestamp)
 {
     int_data.timestamp = timestamp;
     int_data.data_ready = true;
+}
+
+static bmp390_result_t bmp390_write_verify(bmp390_reg_t reg, const uint8_t *tx_data)
+{
+    BMP390_CHECK(bmp390_write(reg, tx_data));
+
+    uint8_t read_data;
+    BMP390_CHECK(bmp390_read(reg, &read_data, 1));
+
+    if (*tx_data != read_data)
+    {
+        return BMP390_ERROR;
+    }
+
+    return BMP390_SUCCESS;
 }

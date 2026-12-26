@@ -1,8 +1,6 @@
 #include "bmp390_spi.h"
 #include "spi.h"
-#include "delay_us.h"
 #include <string.h>
-#include "debug_printf.h"
 
 /* MACROS */
 #define SPI_PERIPHERAL hspi1
@@ -21,7 +19,9 @@
 
 bmp390_result_t bmp390_read(bmp390_reg_t reg, uint8_t *rx_data, uint8_t size)
 {
-    if (size > BMP390_MAX_READ_SIZE)
+    if ((rx_data == NULL) ||
+        (size == 0u) ||
+        (size > BMP390_MAX_READ_SIZE))
     {
         return BMP390_ERROR;
     }
@@ -47,6 +47,11 @@ bmp390_result_t bmp390_read(bmp390_reg_t reg, uint8_t *rx_data, uint8_t size)
 
 bmp390_result_t bmp390_write(bmp390_reg_t reg, const uint8_t *tx_data)
 {
+    if (tx_data == NULL)
+    {
+        return BMP390_ERROR;
+    }
+
     uint8_t tx_buf[2];
 
     tx_buf[0] = reg;

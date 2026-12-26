@@ -3,4 +3,4 @@
 
 void hardware_test_run(void);
 
-#endif
+#endif /* HARDWARE_TEST_H */
