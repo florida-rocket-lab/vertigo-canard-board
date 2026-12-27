@@ -10,7 +10,6 @@ void do_task(void)
 void scheduler_init()
 {
     init_tasks();
-    HAL_TIM_Base_Start(&htim2);
 }
 
 void run_scheduler(void)
@@ -25,9 +24,9 @@ void run_scheduler(void)
             if (task_runnable)
             {
                 task->state = TASK_RUNNING;
-                task->prev_run_time = __HAL_TIM_GET_COUNTER(&htim2);
-                task->task_func(NULL);
-                // DEBUG_PRINTF("Task %d finished executing at time %ld\n", i, task->prev_run_time);
+                task->prev_run_time += task->scheduled_run_time;
+                task->task_func();
+                // DEBUG_PRINTF("Task %d finished executing at time %ld\n", i, __HAL_TIM_GET_COUNTER(&htim2));
                 task->state = TASK_READY;
             }
         }

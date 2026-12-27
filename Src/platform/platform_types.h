@@ -1,0 +1,15 @@
+#ifndef PLATFORM_TYPES_H
+#define PLATFORM_TYPES_H
+
+typedef enum
+{
+    PLATFORM_SUCCESS = 0,
+    PLATFORM_ERROR,
+    PLATFORM_BUSY,
+    PLATFORM_TIMEOUT,
+    PLATFORM_INVALID_ARG,
+    PLATFORM_NOT_INITIALIZED
+
+} platform_result_t;
+
+#endif /* PLATFORM_TYPES_H */

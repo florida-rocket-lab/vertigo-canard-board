@@ -12,17 +12,17 @@ static lsm6_device_s IMU1 = {
     .CS_GPIO_Pin = IMU1_CS_Pin,
 };
 
-static lsm6_device_s IMU2 = {
-    .hspi = &hspi1,
-    .CS_GPIOx = IMU2_CS_GPIO_Port,
-    .CS_GPIO_Pin = IMU2_CS_Pin,
-};
+// static lsm6_device_s IMU2 = {
+//     .hspi = &hspi1,
+//     .CS_GPIOx = IMU2_CS_GPIO_Port,
+//     .CS_GPIO_Pin = IMU2_CS_Pin,
+// };
 
-static lsm6_device_s IMU3 = {
-    .hspi = &hspi1,
-    .CS_GPIOx = IMU3_CS_GPIO_Port,
-    .CS_GPIO_Pin = IMU3_CS_Pin,
-};
+// static lsm6_device_s IMU3 = {
+//     .hspi = &hspi1,
+//     .CS_GPIOx = IMU3_CS_GPIO_Port,
+//     .CS_GPIO_Pin = IMU3_CS_Pin,
+// };
 
 static lsm6_data_s imu_data;
 
@@ -55,10 +55,10 @@ void lsm6_service_isr_manager(uint8_t imu_num, uint32_t timestamp)
         lsm6_data_ready_isr(&IMU1, timestamp);
         break;
     case 1:
-        lsm6_data_ready_isr(&IMU2, timestamp);
+        // lsm6_data_ready_isr(&IMU2, timestamp);
         break;
     case 2:
-        lsm6_data_ready_isr(&IMU3, timestamp);
+        // lsm6_data_ready_isr(&IMU3, timestamp);
         break;
     }
 }

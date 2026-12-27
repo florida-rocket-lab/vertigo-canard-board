@@ -16,11 +16,13 @@ typedef enum
     TASK_OFF = 4
 } task_state_t;
 
+typedef void (*task_func_t)(void);
+
 typedef struct
 {
     uint32_t prev_run_time;
     uint32_t scheduled_run_time;
-    void (*task_func)();
+    task_func_t task_func;
     task_state_t state;
 } task_block_s;
 
@@ -28,7 +30,7 @@ extern task_block_s tasks[MAX_TASKS];
 
 void init_tasks(void);
 
-bool add_task(void (*task_func)(), uint32_t scheduled_run_time, uint8_t task_id);
+bool add_task(task_func_t task_func, uint32_t scheduled_run_time, uint8_t task_id);
 
 bool remove_task(uint8_t task_id);
 
