@@ -100,6 +100,10 @@ typedef enum
 } bmp390_reg_t;
 
 /* Configuration helper macros */
+#define BMP390_ERR_FATAL (1u << 0)
+#define BMP390_ERR_CMD (1u << 1)
+#define BMP390_ERR_CONF (1u << 2)
+
 #define BMP390_STATUS_CMD_RDY (1u << 4)
 #define BMP390_STATUS_DRDY_PRESS (1u << 5)
 #define BMP390_STATUS_DRDY_TEMP (1u << 6)

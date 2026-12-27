@@ -3,8 +3,10 @@
 #include "bmp390_compensation.h"
 #include "bmp390_parsing.h"
 
+#include <stddef.h>
 #include <stdbool.h>
-#include "stm32h7xx_hal.h"
+#include "platform_irq.h"
+#include "platform_time.h"
 
 #define BMP390_CHECK(CALL)               \
     do                                   \
@@ -50,7 +52,7 @@ bmp390_result_t bmp390_init(void)
     BMP390_CHECK(bmp390_write_verify(BMP390_REG_CONFIG, &data));
 
     /* Configure the interrupt */
-    data = BMP390_INT_CTRL_LEVEL | BMP390_INT_CTRL_LATCH | BMP390_INT_CTRL_DRDY_EN;
+    data = BMP390_INT_CTRL_LEVEL | BMP390_INT_CTRL_DRDY_EN;
     BMP390_CHECK(bmp390_write_verify(BMP390_REG_INT_CTRL, &data));
 
     /* Gather pressure and temperature calibration coefficients from the sensor. */
@@ -87,31 +89,30 @@ bmp390_result_t bmp390_reset(void)
     data = BMP390_SOFTRESET;
     BMP390_CHECK(bmp390_write(BMP390_REG_CMD, &data));
 
-    uint32_t start_time = HAL_GetTick();
+    uint32_t start_time = platform_get_time_ms();
 
     while (1)
     {
-        HAL_Delay(5);
+        platform_delay_ms(5u);
         BMP390_CHECK(bmp390_read(BMP390_REG_STATUS, &data, 1));
         if ((data & BMP390_STATUS_CMD_RDY) != 0)
         {
             break;
         }
 
-        if ((HAL_GetTick() - start_time) > 1000)
+        if ((platform_get_time_ms() - start_time) > 1000)
         {
             return BMP390_ERROR;
         }
     }
 
     /* Reset the interrupt flags without any interrupts present */
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
+    uint32_t primask = platform_enter_critical();
 
     int_data.data_ready = false;
     int_data.timestamp = 0u;
 
-    __set_PRIMASK(primask);
+    platform_exit_critical(primask);
 
     return BMP390_SUCCESS;
 }
@@ -128,13 +129,12 @@ bmp390_result_t bmp390_get_data(bmp390_data *data)
         return BMP390_NOT_INITIALIZED;
     }
 
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
+    uint32_t primask = platform_enter_critical();
 
     /* Return if interrupt flag has not been set */
     if (!int_data.data_ready)
     {
-        __set_PRIMASK(primask);
+        platform_exit_critical(primask);
         return BMP390_DATA_NOT_READY;
     }
 
@@ -142,10 +142,10 @@ bmp390_result_t bmp390_get_data(bmp390_data *data)
     int_data.data_ready = false;
     uint32_t timestamp = int_data.timestamp;
 
-    __set_PRIMASK(primask);
+    platform_exit_critical(primask);
 
-    /* Gather the raw data from the sensor and clear the interrupt*/
-    uint8_t rx_data[14];
+    /* Gather the raw data from the sensor */
+    uint8_t rx_data[6];
     bmp390_result_t status = bmp390_read(
         BMP390_REG_DATA_0,
         rx_data,
@@ -154,8 +154,7 @@ bmp390_result_t bmp390_get_data(bmp390_data *data)
     /* If SPI read fails, set data_ready to true so a subsequent get_data call can try again without waiting for another int. */
     if (status != BMP390_SUCCESS)
     {
-        primask = __get_PRIMASK();
-        __disable_irq();
+        uint32_t primask = platform_enter_critical();
 
         if (!int_data.data_ready)
         {
@@ -163,9 +162,15 @@ bmp390_result_t bmp390_get_data(bmp390_data *data)
             int_data.data_ready = true;
         }
 
-        __set_PRIMASK(primask);
+        platform_exit_critical(primask);
 
         return status;
+    }
+
+    if (int_data.data_ready)
+    {
+        /* Data overrun occured, the SPI read acquired values that were one period newer than the timestamped indicates. */
+        return BMP390_DATA_NOT_READY;
     }
 
     /* Parse the raw data into a struct */
@@ -196,6 +201,13 @@ static bmp390_result_t bmp390_write_verify(bmp390_reg_t reg, const uint8_t *tx_d
     if (*tx_data != read_data)
     {
         return BMP390_ERROR;
+    }
+
+    BMP390_CHECK(bmp390_read(BMP390_REG_ERR, &read_data, 1));
+
+    if ((read_data & BMP390_ERR_CONF) != 0)
+    {
+        return BMP390_SPI_FAIL;
     }
 
     return BMP390_SUCCESS;

@@ -1,5 +1,5 @@
 #include "bmp390_spi.h"
-#include "spi.h"
+#include "platform_spi.h"
 #include <string.h>
 
 /* MACROS */
@@ -31,11 +31,9 @@ bmp390_result_t bmp390_read(bmp390_reg_t reg, uint8_t *rx_data, uint8_t size)
 
     tx_buf[0] = SPI_READ_BIT | reg;
 
-    HAL_GPIO_WritePin(BMP390_1_CS_GPIO_Port, BMP390_1_CS_Pin, GPIO_PIN_RESET);
-    HAL_StatusTypeDef spi_status = HAL_SPI_TransmitReceive(&SPI_PERIPHERAL, &tx_buf[0], &rx_buf[0], size + 2, SPI_TIMEOUT_MS);
-    HAL_GPIO_WritePin(BMP390_1_CS_GPIO_Port, BMP390_1_CS_Pin, GPIO_PIN_SET);
+    platform_result_t spi_status = platform_spi_read(PLATFORM_SPI_BMP390_1, &tx_buf[0], &rx_buf[0], size + 2);
 
-    if (spi_status != HAL_OK)
+    if (spi_status != PLATFORM_SUCCESS)
     {
         return BMP390_SPI_FAIL;
     }
@@ -57,11 +55,9 @@ bmp390_result_t bmp390_write(bmp390_reg_t reg, const uint8_t *tx_data)
     tx_buf[0] = reg;
     tx_buf[1] = *tx_data;
 
-    HAL_GPIO_WritePin(BMP390_1_CS_GPIO_Port, BMP390_1_CS_Pin, GPIO_PIN_RESET);
-    HAL_StatusTypeDef spi_status = HAL_SPI_Transmit(&SPI_PERIPHERAL, &tx_buf[0], 2, SPI_TIMEOUT_MS);
-    HAL_GPIO_WritePin(BMP390_1_CS_GPIO_Port, BMP390_1_CS_Pin, GPIO_PIN_SET);
+    platform_result_t spi_status = platform_spi_write(PLATFORM_SPI_BMP390_1, &tx_buf[0], 2);
 
-    if (spi_status != HAL_OK)
+    if (spi_status != PLATFORM_SUCCESS)
     {
         return BMP390_SPI_FAIL;
     }

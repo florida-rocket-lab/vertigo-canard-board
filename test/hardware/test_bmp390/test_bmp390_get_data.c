@@ -6,6 +6,7 @@
 #include "bmp390.h"
 
 static void test_wait_for_measurement(bmp390_data *data);
+static void test_with_delay(uint32_t delay_ms);
 
 void test_bmp390_get_data_not_initialized()
 {
@@ -108,27 +109,9 @@ void test_bmp390_get_data_delayed(void)
 {
     TEST_ASSERT_EQUAL(BMP390_SUCCESS, bmp390_init());
 
-    bmp390_data data;
-
-    test_wait_for_measurement(&data);
-
-    for (uint32_t i = 0; i < 10u; ++i)
-    {
-        HAL_Delay(50u);
-
-        test_wait_for_measurement(&data);
-
-        TEST_ASSERT_TRUE(isfinite(data.pressure_pa));
-        TEST_ASSERT_TRUE(isfinite(data.temp_c));
-    }
-
-    for (uint32_t i = 0; i < 100u; ++i)
-    {
-        test_wait_for_measurement(&data);
-
-        TEST_ASSERT_TRUE(isfinite(data.pressure_pa));
-        TEST_ASSERT_TRUE(isfinite(data.temp_c));
-    }
+    test_with_delay(10u);
+    test_with_delay(50u);
+    test_with_delay(100u);
 }
 
 void test_bmp390_get_data_reset_after_acquisition(void)
@@ -171,5 +154,26 @@ static void test_wait_for_measurement(bmp390_data *data)
         TEST_ASSERT_TRUE_MESSAGE(
             (HAL_GetTick() - start) < 1000u,
             "Measurement acquisition timed out");
+    }
+}
+
+static void test_with_delay(uint32_t delay_ms)
+{
+    bmp390_data data;
+
+    for (uint32_t i = 0; i < 10u; ++i)
+    {
+        test_wait_for_measurement(&data);
+
+        uint32_t previous_timestamp = data.timestamp;
+
+        HAL_Delay(delay_ms);
+
+        test_wait_for_measurement(&data);
+
+        TEST_ASSERT_TRUE(isfinite(data.pressure_pa));
+        TEST_ASSERT_TRUE(isfinite(data.temp_c));
+
+        TEST_ASSERT_UINT32_WITHIN(5000u, delay_ms * 1000u, data.timestamp - previous_timestamp);
     }
 }

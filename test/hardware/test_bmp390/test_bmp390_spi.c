@@ -41,13 +41,24 @@ void test_bmp390_spi_read_multiple_bytes(void)
         21);
 }
 
-void test_bmp390_spi_invalid_read_size(void)
+void test_bmp390_spi_invalid_inputs(void)
 {
     uint8_t rx_data[22] = {0};
 
+    /* Test with maximum read size + 1 */
     TEST_ASSERT_EQUAL(
         BMP390_ERROR,
         bmp390_read(0x31, rx_data, 22));
+
+    /* Test with size 0 */
+    TEST_ASSERT_EQUAL(
+        BMP390_ERROR,
+        bmp390_read(0x31, rx_data, 0));
+
+    /* Test with null data pointer */
+    TEST_ASSERT_EQUAL(
+        BMP390_ERROR,
+        bmp390_read(0x31, NULL, 1));
 }
 
 void test_bmp390_spi_repeated_reads(void)

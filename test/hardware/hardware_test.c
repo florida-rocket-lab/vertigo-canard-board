@@ -22,7 +22,7 @@ void hardware_test_run(void)
 
     RUN_TEST(test_bmp390_spi_read_chip_id);
     RUN_TEST(test_bmp390_spi_read_multiple_bytes);
-    RUN_TEST(test_bmp390_spi_invalid_read_size);
+    RUN_TEST(test_bmp390_spi_invalid_inputs);
     RUN_TEST(test_bmp390_spi_repeated_reads);
     RUN_TEST(test_bmp390_spi_write_register);
 

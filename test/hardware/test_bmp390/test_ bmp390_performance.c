@@ -22,7 +22,7 @@ void test_bmp390_performance_read(void)
     test_profiler_t active_profiler;
     test_profiler_t idle_profiler;
 
-    test_profiler_init(&active_profiler, 40u);
+    test_profiler_init(&active_profiler, 25u);
     test_profiler_init(&idle_profiler, 5u);
 
     bmp390_data data;
