@@ -54,7 +54,9 @@ static inline void test_profiler_record(
 
 static inline void test_profiler_stop(test_profiler_t *profiler)
 {
+    __COMPILER_BARRIER();
     uint32_t elapsed = DWT->CYCCNT - profiler->start_cycles;
+    __COMPILER_BARRIER();
 
     test_profiler_record(profiler, elapsed);
 }

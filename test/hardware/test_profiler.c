@@ -35,7 +35,7 @@ void test_profiler_reset(test_profiler_t *profiler)
 /* Print microseconds to three decimal places without float printf support. */
 static void print_time(const char *label, uint64_t cycles, uint32_t hz)
 {
-    const uint64_t ns = cycles * 1000000000ull / hz;
+    const uint64_t ns = (cycles / hz) * 1000000000ull + (cycles % hz) * 1000000000ull / hz;
     printf("%s: %" PRIu32 ".%03" PRIu32 " us\n", label,
            (uint32_t)(ns / 1000u), (uint32_t)(ns % 1000u));
 }

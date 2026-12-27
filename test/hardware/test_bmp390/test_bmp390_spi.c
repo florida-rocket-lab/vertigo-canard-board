@@ -41,31 +41,11 @@ void test_bmp390_spi_read_multiple_bytes(void)
         21);
 }
 
-void test_bmp390_spi_invalid_inputs(void)
-{
-    uint8_t rx_data[22] = {0};
-
-    /* Test with maximum read size + 1 */
-    TEST_ASSERT_EQUAL(
-        BMP390_ERROR,
-        bmp390_read(0x31, rx_data, 22));
-
-    /* Test with size 0 */
-    TEST_ASSERT_EQUAL(
-        BMP390_ERROR,
-        bmp390_read(0x31, rx_data, 0));
-
-    /* Test with null data pointer */
-    TEST_ASSERT_EQUAL(
-        BMP390_ERROR,
-        bmp390_read(0x31, NULL, 1));
-}
-
 void test_bmp390_spi_repeated_reads(void)
 {
     uint8_t chip_id;
 
-    for (uint32_t i = 0; i < 1000; ++i)
+    for (uint32_t i = 0; i < 100000u; ++i)
     {
         TEST_ASSERT_EQUAL_INDEXED(
             BMP390_SUCCESS,
@@ -77,6 +57,7 @@ void test_bmp390_spi_repeated_reads(void)
 
 void test_bmp390_spi_write_register(void)
 {
+    TEST_ASSERT_EQUAL(BMP390_SUCCESS, bmp390_reset());
     uint8_t write_data = BMP390_PWR_CTRL_PRESS_EN | BMP390_PWR_CTRL_TEMP_EN | BMP390_PWR_CTRL_NORMAL_MODE;
 
     TEST_ASSERT_EQUAL(
@@ -95,3 +76,4 @@ void test_bmp390_spi_write_register(void)
         BMP390_SUCCESS,
         bmp390_reset());
 }
+

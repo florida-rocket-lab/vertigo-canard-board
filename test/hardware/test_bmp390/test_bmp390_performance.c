@@ -6,7 +6,12 @@
 #include "bmp390.h"
 #include "bmp390_spi.h"
 
+#include <stdio.h>
+
 #define TEST_TIME_MS 5000u
+
+#define BMP390_HW_ACTIVE_LIMIT_US 25u
+#define BMP390_HW_IDLE_LIMIT_US 5u
 
 #define EXPECTED_ODR_HZ 200u
 
@@ -22,8 +27,8 @@ void test_bmp390_performance_read(void)
     test_profiler_t active_profiler;
     test_profiler_t idle_profiler;
 
-    test_profiler_init(&active_profiler, 25u);
-    test_profiler_init(&idle_profiler, 5u);
+    test_profiler_init(&active_profiler, BMP390_HW_ACTIVE_LIMIT_US);
+    test_profiler_init(&idle_profiler, BMP390_HW_IDLE_LIMIT_US);
 
     bmp390_data data;
     uint32_t error_count = 0u;
@@ -32,11 +37,15 @@ void test_bmp390_performance_read(void)
 
     while ((HAL_GetTick() - start_ms) < TEST_TIME_MS)
     {
+        __COMPILER_BARRIER();
         uint32_t start = DWT->CYCCNT;
+        __COMPILER_BARRIER();
 
         bmp390_result_t result = bmp390_get_data(&data);
 
+        __COMPILER_BARRIER();
         uint32_t elapsed = DWT->CYCCNT - start;
+        __COMPILER_BARRIER();
 
         switch (result)
         {
@@ -57,7 +66,7 @@ void test_bmp390_performance_read(void)
     printf("\nActive performance:\n");
     test_profiler_print(&active_profiler);
 
-    printf("\nIdle performance:\n");
+    printf("\nNot-ready performance (includes discarded reads):\n");
     test_profiler_print(&idle_profiler);
 
     TEST_ASSERT_EQUAL_UINT32(0u, error_count);
@@ -82,6 +91,7 @@ void test_bmp390_performance_read(void)
 
 void test_bmp390_performance_spi_read(void)
 {
+    TEST_ASSERT_EQUAL(BMP390_SUCCESS, bmp390_reset());
     printf("1 byte read:\n");
     test_spi_read(1);
 
@@ -100,7 +110,7 @@ static void test_spi_read(uint8_t num_reads)
     test_profiler_t profiler;
     test_profiler_init(&profiler, 0u);
 
-    uint8_t rx_data[num_reads];
+    uint8_t rx_data[21];
     uint32_t errors = 0u;
 
     for (uint32_t i = 0; i < 10000u; ++i)
@@ -108,7 +118,7 @@ static void test_spi_read(uint8_t num_reads)
         test_profiler_start(&profiler);
 
         bmp390_result_t result =
-            bmp390_read(BMP390_REG_DATA_0, rx_data, sizeof(rx_data));
+            bmp390_read(BMP390_REG_NVM_PAR_T1_L, rx_data, num_reads);
 
         test_profiler_stop(&profiler);
 
