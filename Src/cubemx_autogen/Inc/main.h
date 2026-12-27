@@ -57,11 +57,6 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define BMP390_1_CS_Pin GPIO_PIN_4
-#define BMP390_1_CS_GPIO_Port GPIOC
-#define BMP390_1_INT_Pin GPIO_PIN_5
-#define BMP390_1_INT_GPIO_Port GPIOC
-#define BMP390_1_INT_EXTI_IRQn EXTI9_5_IRQn
 
 /* USER CODE BEGIN Private defines */
 
