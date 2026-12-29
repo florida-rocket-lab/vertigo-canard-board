@@ -57,9 +57,9 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define IMU1_INT_Pin GPIO_PIN_10
+#define IMU1_INT_Pin GPIO_PIN_6
 #define IMU1_INT_GPIO_Port GPIOD
-#define IMU1_INT_EXTI_IRQn EXTI15_10_IRQn
+#define IMU1_INT_EXTI_IRQn EXTI9_5_IRQn
 #define IMU1_CS_Pin GPIO_PIN_7
 #define IMU1_CS_GPIO_Port GPIOD
 

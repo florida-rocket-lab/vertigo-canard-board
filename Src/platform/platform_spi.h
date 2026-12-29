@@ -6,7 +6,7 @@
 
 typedef enum
 {
-    PLATFORM_SPI_BMP390_1,
+    PLATFORM_SPI_LSM6DSOX_1,
 
     PLATFORM_SPI_DEVICE_COUNT
 

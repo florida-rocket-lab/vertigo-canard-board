@@ -1,5 +1,10 @@
-#ifndef LSM6DSOX_DATA_H
-#define LSM6DSOX_DATA_H
+#ifndef LSM6_DATA_H
+#define LSM6_DATA_H
+
+#include "platform_spi.h"
+
+#include <stdint.h>
+#include <stdbool.h>
 
 /* DEVICE MACROS */
 #define LSM6_DEVID 0x6Cu
@@ -19,21 +24,6 @@
 
 /* TEMPERATURE SENSOR SENSITIVITY */
 #define LSM6_TEMPERATURE_SENSITIVITY 256.f
-
-/* RAW DATA DEFINITIONS */
-typedef union
-{
-    struct
-    {
-        int16_t raw_gyro_x;
-        int16_t raw_gyro_y;
-        int16_t raw_gyro_z;
-        int16_t raw_accel_x;
-        int16_t raw_accel_y;
-        int16_t raw_accel_z;
-    };
-    uint8_t bytes[12];
-} lsm6_raw_data_u;
 
 /* GENERAL REGISTERS */
 typedef enum
@@ -418,17 +408,40 @@ typedef enum
 #define LSM6_INT2_CTRL_FIFO_FULL (1u << 5)
 #define LSM6_INT2_CTRL_CNT_BDR (1u << 6)
 
-/* STATUS REGISTER STRUCTS */
-typedef union
-{
-    struct
-    {
-        uint8_t xlda : 1;
-        uint8_t gda : 1;
-        uint8_t tda : 1;
-        uint8_t reserved : 5;
-    };
-    uint8_t value;
-} lsm6_status_u;
+#define LSM6_STATUS_XLDA (1u << 0)
+#define LSM6_STATUS_GDA (1u << 1)
+#define LSM6_STATUS_TDA (1u << 2)
 
-#endif /* LSM6DSOX_DATA_H */
+typedef enum
+{
+    LSM6_SUCCESS,
+    LSM6_ERROR,
+    LSM6_SPI_FAIL,
+    LSM6_WRONG_DEVICE,
+    LSM6_DATA_NOT_READY,
+    LSM6_NOT_INITIALIZED
+} lsm6_result_t;
+
+typedef struct
+{
+    float gyro_x;
+    float gyro_y;
+    float gyro_z;
+    float accel_x;
+    float accel_y;
+    float accel_z;
+    uint32_t timestamp_us;
+} lsm6_data_s;
+
+typedef struct
+{
+    platform_spi_device_t spi_device;
+
+    volatile bool data_ready;
+    volatile uint32_t timestamp_us;
+
+    bool initialized;
+
+} lsm6_device_s;
+
+#endif /* LSM6_DATA_H */

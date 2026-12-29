@@ -113,9 +113,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
   scheduler_init();
   lsm6_service_init();
-  add_task(lsm6_service_run, 500, 1);
-  MX_USB_DEVICE_Init();
-  MX_TIM2_Init();
+  add_task(lsm6_service_run, 500, 0);
   /* USER CODE BEGIN 2 */
   HAL_TIM_Base_Start(&htim2);
 
@@ -123,7 +121,6 @@ int main(void)
   hardware_test_run();
 #endif
 
-  scheduler_init();
   /* USER CODE END 2 */
 
   /* Infinite loop */

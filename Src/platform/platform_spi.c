@@ -15,12 +15,12 @@ typedef struct
 
 static const platform_spi_config_t devices[] =
     {
-        // [PLATFORM_SPI_BMP390_1] =
-        //     {
-        //         .handle = &hspi1,
-        //         .cs_port = BMP390_1_CS_GPIO_Port,
-        //         .cs_pin = BMP390_1_CS_Pin,
-        //         .timeout_ms = 2u},
+        [PLATFORM_SPI_LSM6DSOX_1] =
+            {
+                .handle = &hspi1,
+                .cs_port = IMU1_CS_GPIO_Port,
+                .cs_pin = IMU1_CS_Pin,
+                .timeout_ms = 2u}
 
         /* Other devices */
 };
